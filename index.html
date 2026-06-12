@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#1E4540">
+<title>Vibra — treino do /r/</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600&family=Spline+Sans+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1E4540; --petrol:#2C6A60; --apricot:#E8804E; --apricot-2:#F3B98C;
+    --sage:#EBEFE8; --surface:#FFFFFF; --muted:#5E6E68; --done:#3E8E78;
+    --line:#D8E0D6; --ink-soft:#3A5A55;
+    --shadow:0 1px 2px rgba(30,69,64,.06), 0 8px 24px rgba(30,69,64,.08);
+    --r:18px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--sage); color:var(--ink);
+    font-family:'Inter',system-ui,sans-serif; font-size:16px; line-height:1.5;
+    padding-bottom:88px; -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:520px;margin:0 auto;padding:0 18px}
+
+  /* header */
+  header{padding:22px 18px 10px;max-width:520px;margin:0 auto;display:flex;align-items:flex-end;justify-content:space-between}
+  .brand{display:flex;align-items:center;gap:10px}
+  .brand .mark{width:34px;height:34px;flex:0 0 34px}
+  .brand h1{font-family:'Fraunces';font-weight:600;font-size:24px;letter-spacing:-.01em;margin:0;line-height:1}
+  .brand .sub{font-size:12px;color:var(--muted);margin-top:3px}
+  .phasechip{font-size:12px;font-weight:600;color:var(--petrol);background:#fff;border:1px solid var(--line);
+    padding:6px 11px;border-radius:999px;white-space:nowrap}
+
+  /* views */
+  .view{display:none;animation:fade .35s ease}
+  .view.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  /* cards */
+  .card{background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow);padding:18px;margin:14px 0}
+  .eyebrow{font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--apricot)}
+  h2.sec{font-family:'Fraunces';font-weight:600;font-size:20px;margin:18px 2px 2px}
+  .lead{color:var(--muted);font-size:13.5px;margin:2px 2px 4px}
+
+  /* hero today */
+  .hero{background:linear-gradient(160deg,#234f49 0%,#1E4540 100%);color:#fff;border-radius:24px;
+    padding:20px 20px 16px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+  .hero .date{font-size:12.5px;opacity:.78;font-weight:500}
+  .hero .ring-row{display:flex;align-items:center;gap:18px;margin-top:6px}
+  .ring{position:relative;width:96px;height:96px;flex:0 0 96px}
+  .ring svg{transform:rotate(-90deg)}
+  .ring .pct{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .ring .pct b{font-family:'Spline Sans Mono';font-size:26px;font-weight:700;line-height:1}
+  .ring .pct span{font-size:10px;opacity:.8;margin-top:1px}
+  .hero .h-txt h3{font-family:'Fraunces';font-weight:600;font-size:21px;margin:0 0 3px}
+  .hero .h-txt p{margin:0;font-size:13px;opacity:.82}
+  /* waveform */
+  .wave{margin-top:14px;height:46px;width:100%}
+  .wave path{fill:none;stroke:var(--apricot-2);stroke-width:3;stroke-linecap:round;
+    transition:stroke .4s, opacity .4s}
+  .wave.full path{stroke:var(--apricot)}
+  @keyframes roll{0%{transform:translateX(0)}100%{transform:translateX(-50px)}}
+  .wave.full svg g{animation:roll 1.1s linear infinite}
+  @media (prefers-reduced-motion:reduce){.wave.full svg g{animation:none}}
+
+  /* exercise list */
+  .ex{border:1px solid var(--line);border-radius:14px;margin:10px 0;background:#fff;overflow:hidden;transition:border-color .2s}
+  .ex.done{border-color:var(--done);background:#F3FAF6}
+  .ex-head{display:flex;align-items:flex-start;gap:12px;padding:13px 14px;cursor:pointer}
+  .check{width:26px;height:26px;flex:0 0 26px;border-radius:9px;border:2px solid var(--line);
+    display:flex;align-items:center;justify-content:center;margin-top:1px;transition:.18s;background:#fff}
+  .ex.done .check{background:var(--done);border-color:var(--done)}
+  .check svg{opacity:0;transform:scale(.4);transition:.18s}
+  .ex.done .check svg{opacity:1;transform:scale(1)}
+  .ex-main{flex:1;min-width:0}
+  .ex-name{font-weight:600;font-size:15px;line-height:1.3}
+  .ex.done .ex-name{color:var(--ink-soft)}
+  .ex-dose{font-family:'Spline Sans Mono';font-size:12px;color:var(--apricot);font-weight:600;margin-top:2px}
+  .ex-toggle{flex:0 0 auto;color:var(--muted);font-size:13px;padding:2px 4px;transition:transform .2s;margin-top:2px}
+  .ex.open .ex-toggle{transform:rotate(180deg)}
+  .ex-body{max-height:0;overflow:hidden;transition:max-height .3s ease;padding:0 14px}
+  .ex.open .ex-body{max-height:340px;padding-bottom:14px}
+  .ex-body p{margin:0 0 8px;font-size:13.5px;color:var(--ink-soft)}
+  .ex-body .cue{background:var(--sage);border-radius:10px;padding:9px 11px;font-size:13px}
+  .ex-body .cue b{color:var(--petrol)}
+
+  .allbtn{width:100%;border:none;border-radius:14px;padding:14px;font-family:'Inter';font-weight:600;
+    font-size:15px;cursor:pointer;transition:.2s;margin-top:4px}
+  .allbtn.go{background:var(--apricot);color:#fff}
+  .allbtn.go:active{transform:scale(.99)}
+  .allbtn.muted{background:#fff;color:var(--petrol);border:1px solid var(--line)}
+
+  /* streak */
+  .streakrow{display:flex;gap:12px}
+  .streakrow .card{flex:1;margin:0;text-align:center;padding:16px 10px}
+  .bignum{font-family:'Spline Sans Mono';font-weight:700;font-size:34px;color:var(--ink);line-height:1}
+  .bignum.flame{color:var(--apricot)}
+  .numlabel{font-size:12px;color:var(--muted);margin-top:4px}
+  .heat{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:6px}
+  .heat .d{aspect-ratio:1;border-radius:6px;background:#E3E9E0;border:1px solid #DBE2D8}
+  .heat .d.p{background:var(--apricot-2);border-color:var(--apricot-2)}
+  .heat .d.f{background:var(--done);border-color:var(--done)}
+  .heat .d.today{outline:2px solid var(--ink);outline-offset:1px}
+  .heatlabels{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:8px}
+
+  /* timeline / cronograma */
+  .ph{display:flex;gap:13px;padding:12px 0;border-bottom:1px solid var(--line)}
+  .ph:last-child{border-bottom:none}
+  .ph .dot{flex:0 0 auto;width:13px;height:13px;border-radius:50%;background:var(--line);margin-top:5px;position:relative}
+  .ph.cur .dot{background:var(--apricot);box-shadow:0 0 0 4px rgba(232,128,78,.18)}
+  .ph.past .dot{background:var(--done)}
+  .ph .pw{font-family:'Spline Sans Mono';font-size:11px;color:var(--muted);font-weight:600}
+  .ph .pt{font-weight:600;font-size:15px}
+  .ph.cur .pt{color:var(--apricot)}
+  .ph .pd{font-size:13px;color:var(--ink-soft);margin-top:1px}
+  table.wk{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}
+  table.wk th,table.wk td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+  table.wk th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
+  table.wk td:first-child{font-weight:600;width:64px;color:var(--petrol)}
+
+  /* library */
+  .libgroup .ex{cursor:default}
+  .libtag{display:inline-block;font-size:11px;font-weight:600;color:var(--petrol);background:var(--sage);
+    border-radius:999px;padding:3px 9px;margin:0 0 2px}
+
+  /* reminder */
+  .field{margin:14px 0}
+  .field label{display:block;font-weight:600;font-size:14px;margin-bottom:6px}
+  .field .hint{font-size:12.5px;color:var(--muted);margin-bottom:8px}
+  input[type=time],input[type=date]{font-family:'Spline Sans Mono';font-size:16px;padding:11px 12px;
+    border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);width:100%}
+  .switch{display:flex;align-items:center;justify-content:space-between;gap:12px;
+    background:var(--sage);border-radius:12px;padding:12px 14px}
+  .toggle{width:50px;height:30px;border-radius:999px;background:#C4CFC2;position:relative;cursor:pointer;transition:.2s;flex:0 0 50px}
+  .toggle.on{background:var(--done)}
+  .toggle::after{content:"";position:absolute;width:24px;height:24px;border-radius:50%;background:#fff;top:3px;left:3px;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+  .toggle.on::after{left:23px}
+  .note{font-size:13px;color:var(--ink-soft);background:#FFF6EF;border:1px solid #F6D9C3;border-radius:12px;padding:13px;margin-top:10px}
+  .note b{color:var(--apricot)}
+  .testbtn{width:100%;margin-top:10px;border:1px solid var(--line);background:#fff;color:var(--petrol);
+    font-weight:600;padding:12px;border-radius:12px;cursor:pointer;font-family:'Inter';font-size:14px}
+
+  /* bottom nav */
+  nav.tabs{position:fixed;bottom:0;left:0;right:0;background:rgba(255,255,255,.92);backdrop-filter:blur(12px);
+    border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:8px 6px calc(8px + env(safe-area-inset-bottom));z-index:50}
+  nav.tabs button{background:none;border:none;display:flex;flex-direction:column;align-items:center;gap:3px;
+    color:var(--muted);font-family:'Inter';font-size:10.5px;font-weight:600;cursor:pointer;padding:4px 10px;border-radius:12px;transition:.15s}
+  nav.tabs button.active{color:var(--apricot)}
+  nav.tabs button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8}
+  .loading{text-align:center;padding:60px 20px;color:var(--muted)}
+  .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;
+    padding:11px 18px;border-radius:999px;font-size:13.5px;font-weight:500;opacity:0;transition:.3s;z-index:60;pointer-events:none}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  /* sync + evolução */
+  nav.tabs button{padding:4px 6px;font-size:10px}
+  nav.tabs button svg{width:20px;height:20px}
+  .syncstat{font-size:12px;color:var(--muted);margin-top:10px;font-family:'Spline Sans Mono'}
+  .syncstat.ok{color:var(--done)} .syncstat.err{color:#C2502E}
+  .syncbtn{width:100%;margin-top:12px;border:none;background:var(--petrol);color:#fff;font-weight:600;padding:12px;border-radius:12px;cursor:pointer;font-family:'Inter';font-size:14px}
+  .syncbtn:active{transform:scale(.99)}
+  input[type=url],input.tok{font-family:'Spline Sans Mono';font-size:14px;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);width:100%}
+  .evo-stats{display:flex;gap:12px;margin:14px 0}
+  .evo-stats .card{flex:1;margin:0;text-align:center;padding:16px 8px}
+  .evo-bars{display:flex;align-items:flex-end;gap:7px;height:152px;padding-top:6px}
+  .evo-bars .bcol{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+  .evo-bars .bar{width:100%;max-width:30px;background:var(--apricot-2);border-radius:6px 6px 2px 2px;transition:height .5s ease;min-height:3px}
+  .evo-bars .bar.cur{background:var(--apricot)}
+  .evo-bars .blab{font-family:'Spline Sans Mono';font-size:10px;color:var(--muted);margin-top:6px}
+  .evo-bars .bval{font-family:'Spline Sans Mono';font-size:11px;font-weight:700;color:var(--ink-soft);margin-bottom:4px}
+  .evo-empty{color:var(--muted);font-size:13px;text-align:center;padding:30px 10px}
+</style>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+<body>
+<div id="loading" class="loading">Carregando seu treino…</div>
+
+<div id="app" style="display:none">
+<header>
+  <div class="brand">
+    <svg class="mark" viewBox="0 0 34 34" fill="none"><rect width="34" height="34" rx="10" fill="#1E4540"/><path d="M5 17c2-7 4-7 6 0s4 7 6 0 4-7 6 0 4 7 6 0" stroke="#E8804E" stroke-width="2.4" stroke-linecap="round"/></svg>
+    <div>
+      <h1>Vibra</h1>
+      <div class="sub">treino diário do /r/</div>
+    </div>
+  </div>
+  <div class="phasechip" id="phasechip">—</div>
+</header>
+
+<!-- HOJE -->
+<section class="view active" id="v-hoje">
+  <div class="wrap">
+    <div class="hero">
+      <div class="date" id="heroDate"></div>
+      <div class="ring-row">
+        <div class="ring">
+          <svg width="96" height="96"><circle cx="48" cy="48" r="42" stroke="rgba(255,255,255,.18)" stroke-width="8" fill="none"/><circle id="ringFill" cx="48" cy="48" r="42" stroke="#E8804E" stroke-width="8" fill="none" stroke-linecap="round" stroke-dasharray="264" stroke-dashoffset="264"/></svg>
+          <div class="pct"><b id="ringPct">0%</b><span id="ringCount">0/0</span></div>
+        </div>
+        <div class="h-txt">
+          <h3 id="heroTitle">Vamos praticar</h3>
+          <p id="heroPhase"></p>
+        </div>
+      </div>
+      <div class="wave" id="wave"><svg viewBox="0 0 300 46" preserveAspectRatio="none" width="100%" height="46"><g><path id="wavePath" d=""/></g></svg></div>
+    </div>
+
+    <div id="todayList"></div>
+    <button class="allbtn" id="allBtn"></button>
+  </div>
+</section>
+
+<!-- CRONOGRAMA -->
+<section class="view" id="v-crono">
+  <div class="wrap">
+    <h2 class="sec">As 12 semanas</h2>
+    <p class="lead">Cinco fases progressivas. Você está na destacada.</p>
+    <div class="card" id="phaseTimeline"></div>
+
+    <h2 class="sec">Semana-modelo</h2>
+    <p class="lead">Estrutura de qualquer semana — 2 sessões curtas/dia, 1 dia de descanso.</p>
+    <div class="card">
+      <table class="wk">
+        <tr><th>Dia</th><th>Manhã (10–15 min)</th><th>Tarde (10–15 min)</th></tr>
+        <tr><td>Seg</td><td>Aquecimento + bloco da fase</td><td>Revisão curta</td></tr>
+        <tr><td>Ter</td><td>Aquecimento + bloco</td><td>Sílabas / palavras</td></tr>
+        <tr><td>Qua</td><td>Aquecimento + bloco</td><td>Frases / leitura</td></tr>
+        <tr><td>Qui</td><td>Aquecimento + bloco</td><td>Revisão + gravação</td></tr>
+        <tr><td>Sex</td><td>Aquecimento + bloco</td><td>Frases / leitura</td></tr>
+        <tr><td>Sáb</td><td>Sessão livre (o mais difícil)</td><td>Leitura / fala espontânea</td></tr>
+        <tr><td>Dom</td><td colspan="2" style="color:var(--muted)">Descanso</td></tr>
+      </table>
+    </div>
+    <div class="note" style="background:#fff;border-color:var(--line);color:var(--ink-soft)">
+      <b style="color:var(--petrol)">Critério para avançar de fase:</b> acertar o alvo da fase em ~8 de 10 tentativas, em 2 dias seguidos. Qualidade &gt; quantidade — sentiu dor ou cansaço, pause.
+    </div>
+  </div>
+</section>
+
+<!-- EXERCICIOS -->
+<section class="view" id="v-lib">
+  <div class="wrap">
+    <h2 class="sec">Biblioteca de exercícios</h2>
+    <p class="lead">Toda a técnica, com descrição e exemplo. Toque para abrir.</p>
+    <div id="libContent"></div>
+  </div>
+</section>
+
+<!-- LEMBRETE -->
+<section class="view" id="v-rem">
+  <div class="wrap">
+    <h2 class="sec">Lembrete diário</h2>
+    <p class="lead">Seu maior aliado contra a falta de constância.</p>
+    <div class="card">
+      <div class="field">
+        <label for="startDate">Início do programa</label>
+        <div class="hint">Define em que semana/fase você está. Ajuste se já começou antes.</div>
+        <input type="date" id="startDate">
+      </div>
+      <div class="field">
+        <label for="remTime">Horário do lembrete</label>
+        <div class="hint">A que horas você quer ser chamado para praticar.</div>
+        <input type="time" id="remTime" value="08:00">
+      </div>
+      <div class="switch">
+        <div>
+          <div style="font-weight:600;font-size:14px">Notificações neste app</div>
+          <div style="font-size:12px;color:var(--muted)">Funciona com o app aberto/recente</div>
+        </div>
+        <div class="toggle" id="remToggle"></div>
+      </div>
+      <button class="testbtn" id="testNotif">Testar notificação agora</button>
+      <div class="note">
+        <b>Importante:</b> notificações de navegador não disparam de forma confiável com o celular fechado (limitação do iOS, sobretudo). Para o lembrete <b>chegar todo dia sem falha</b>, use o <b>bot de Telegram</b> que acompanha este projeto — ele te chama no horário e ainda registra o "✅ Fiz hoje". Como fallback simples, um alarme recorrente do próprio celular também resolve.
+      </div>
+    </div>
+
+    <h2 class="sec">Sincronização</h2>
+    <p class="lead">Para o app e o bot compartilharem o mesmo histórico.</p>
+    <div class="card">
+      <div class="field">
+        <label for="syncUrl">Endereço do servidor (bot)</label>
+        <div class="hint">A URL onde o bot expõe a API. Ex.: http://192.168.0.10:8770 (mesma rede) ou seu túnel HTTPS.</div>
+        <input type="url" id="syncUrl" placeholder="http://…:8770" inputmode="url" autocapitalize="off" autocorrect="off">
+      </div>
+      <div class="field">
+        <label for="syncToken">Token</label>
+        <div class="hint">No Telegram, mande <b>/token</b> ao bot e cole o código aqui.</div>
+        <input type="text" class="tok" id="syncToken" placeholder="cole o token" autocapitalize="off" autocorrect="off">
+      </div>
+      <div class="switch">
+        <div>
+          <div style="font-weight:600;font-size:14px">Sincronizar com o bot</div>
+          <div style="font-size:12px;color:var(--muted)">Histórico unificado app ↔ Telegram</div>
+        </div>
+        <div class="toggle" id="syncToggle"></div>
+      </div>
+      <button class="syncbtn" id="syncNow">Sincronizar agora</button>
+      <div class="syncstat" id="syncStatus">Não configurado</div>
+    </div>
+
+    <h2 class="sec">Instalar como app</h2>
+    <div class="card" style="font-size:13.5px;color:var(--ink-soft)">
+      No navegador do celular, abra o menu e toque em <b>Adicionar à tela inicial</b>. O Vibra passa a abrir como um aplicativo, em tela cheia, e seus dados ficam salvos no aparelho.
+    </div>
+  </div>
+</section>
+
+<!-- EVOLUÇÃO -->
+<section class="view" id="v-evo">
+  <div class="wrap">
+    <h2 class="sec">Sua evolução</h2>
+    <p class="lead">Dias concluídos por semana do programa.</p>
+    <div class="evo-stats">
+      <div class="card"><div class="bignum" id="evoAdh">0%</div><div class="numlabel">adesão geral</div></div>
+      <div class="card"><div class="bignum" id="evoDays">0</div><div class="numlabel">dias concluídos</div></div>
+    </div>
+    <div class="card">
+      <div style="font-size:12px;color:var(--muted);font-weight:600;margin-bottom:4px">DIAS POR SEMANA · META 6/7</div>
+      <div class="evo-bars" id="evoChart"></div>
+    </div>
+    <div class="card" style="font-size:13px;color:var(--ink-soft)">
+      Reflete o histórico deste dispositivo. Com a sincronização ativa, inclui também os dias marcados pelo Telegram.
+    </div>
+  </div>
+</section>
+
+<nav class="tabs">
+  <button data-go="hoje" class="active"><svg viewBox="0 0 24 24"><path d="M5 12c2.5-7 4-7 6 0s4 7 6 0"/><path d="M3 12h2M19 12h2"/></svg>Hoje</button>
+  <button data-go="crono"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 9h18M8 3v4M16 3v4"/></svg>Cronograma</button>
+  <button data-go="lib"><svg viewBox="0 0 24 24"><path d="M4 5h11a3 3 0 013 3v11M4 5v14h14"/><path d="M4 5a2 2 0 012-2h9"/></svg>Exercícios</button>
+  <button data-go="evo"><svg viewBox="0 0 24 24"><path d="M4 20V11M10 20V4M16 20v-6M22 20H2"/></svg>Evolução</button>
+  <button data-go="rem"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M10 21a2 2 0 004 0"/></svg>Lembrete</button>
+</nav>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------- PROGRAMA (espelho do plano de 12 semanas) ---------- */
+const WARMUP = [
+  {id:'w1',name:'Estalos de língua',dose:'15×',desc:'Sucção da língua no palato e solte estalando.',cue:'Acorda a ponta e a coordenação.'},
+  {id:'w2',name:'Varredura do palato',dose:'10×',desc:'A ponta varre do rebordo alveolar até o palato mole e volta.',cue:'Mapeia o caminho que a língua percorre.'},
+  {id:'w3',name:'Diadococinesia',dose:'3× 10s',desc:'Repita rápido e ritmado: “pa-ta-ka”, depois “ta-da-na-la”.',cue:'Velocidade e ritmo dos pontos articulatórios.'},
+  {id:'w4',name:'Vibração de lábios',dose:'5× 5s',desc:'“Brrr” de lábios (motoca/cavalo) com ar contínuo.',cue:'Ensina o conceito de vibração + fluxo de ar.'},
+  {id:'w5',name:'Soltar a mandíbula',dose:'5×',desc:'Abrir/fechar lento, soltando a tensão; um bocejo ajuda.',cue:'Mandíbula travada mata a vibração.'},
+];
+const PHASES = [
+  {n:1,wk:'Sem 1–2',title:'Tônus e propriocepção',short:'Tônus',
+   desc:'Acordar e tonificar a ponta; fixar a sensação do ponto alveolar. Ainda sem buscar vibração.',
+   ex:[
+     {id:'p1a',name:'Toques alveolares',dose:'15 toques × 3 por som',desc:'Toque rápido o rebordo alveolar com a ponta: t-t-t-t, depois d, n, l.',cue:'Língua larga e relaxada; só a ponta toca.'},
+     {id:'p1b',name:'Resistência da ponta',dose:'5s × 10',desc:'Pressione a ponta no rebordo (ou contra um abaixador/dedo limpo) e segure.',cue:'Tônus, não rigidez.'},
+     {id:'p1c',name:'Resistência lateral',dose:'5s × 8 cada lado',desc:'Empurre a língua contra a bochecha, resistindo com o dedo por fora.',cue:'Trabalha a força lateral que ancora a língua.'},
+     {id:'p1d',name:'Elevação sustentada',dose:'8s × 8',desc:'Leve a ponta ao rebordo e segure com tônus.',cue:'Sem tremer; se tremer, descanse.'},
+     {id:'p1e',name:'“Dadadá” relaxado',dose:'3× 10s',desc:'Repita “da-da-da” leve e rápido, língua frouxa.',cue:'A base do futuro trill.'},
+   ]},
+  {n:2,wk:'Sem 3–4',title:'Eliciar a vibração',short:'Eliciar',
+   desc:'Transformar o toque único (tap) na primeira vibração, partindo do /d/ acelerado.',
+   ex:[
+     {id:'p2a',name:'“Dadadá” acelerado',dose:'10 × 2 séries',desc:'Acelere “dadadada” mantendo a língua bem relaxada até a ponta “bater sozinha”.',cue:'Deixe o ar assumir — não force a língua.'},
+     {id:'p2b',name:'Trill surdo (só ar)',dose:'10 tentativas',desc:'Posicione a ponta e sopre forte e contínuo buscando “frrr/trrr”, sem voz.',cue:'É o ar que faz vibrar. Depois acrescente voz.'},
+     {id:'p2c',name:'Clusters-gatilho',dose:'5 de cada × 2 séries',desc:'“tro–tra–tre–tri–tru”, “dro–dra–dre–dri–dru”.',cue:'A oclusiva pré-posiciona a língua e dispara a vibração — é o melhor atalho.'},
+     {id:'p2d',name:'Sopro direcionado',dose:'5× 8s',desc:'Sopre fino e contínuo por um canudo.',cue:'Treina fluxo de ar central.'},
+   ]},
+  {n:3,wk:'Sem 5–6',title:'Estabilizar a vibração',short:'Estabilizar',
+   desc:'Produzir o /r/ vibrante de forma voluntária e sustentada, depois em sílabas.',
+   ex:[
+     {id:'p3a',name:'Trill sustentado',dose:'10 reps (meta 3–5s)',desc:'“rrrrr” cada vez mais longo e estável.',cue:'Se fugir, volte ao “dadadá” e redispare.'},
+     {id:'p3b',name:'Sílabas CV',dose:'8 de cada',desc:'rra · rre · rri · rro · rru.',cue:'Vibração no início da sílaba.'},
+     {id:'p3c',name:'Sílabas VCV',dose:'8 de cada',desc:'arra · erre · irri · orro · urru.',cue:'Vibração entre vogais (mais difícil).'},
+     {id:'p3d',name:'Alternância',dose:'5 sequências',desc:'“rra-rre-rri-rro-rru” fluido, sem parar.',cue:'Coordenação com mudança de vogal.'},
+   ]},
+  {n:4,wk:'Sem 7–8',title:'Encontros consonantais',short:'Encontros',
+   desc:'Seus alvos reais: pr, br, tr, dr, cr, gr, fr, vr. Um grupo por dia, ciclando.',
+   ex:[
+     {id:'p4a',name:'Aquecimento do cluster',dose:'5× por cluster',desc:'Repita o grupo do dia em sílabas antes das palavras.',cue:'Pré-posicione a ponta com a oclusiva.'},
+     {id:'p4b',name:'Palavras do dia',dose:'5× por palavra · 3 grupos',desc:'GRUPO_PLACEHOLDER',cue:'Início de palavra é mais fácil; intervocálico é o desafio.'},
+   ]},
+  {n:5,wk:'Sem 9–12',title:'Frases e fala espontânea',short:'Frases',
+   desc:'Generalizar para a fala real — a etapa que mais importa e mais se esquece.',
+   ex:[
+     {id:'p5a',name:'Frases-carga',dose:'10×',desc:'“O professor trouxe três livros pretos.” / “O tigre cruzou a trilha próximo ao rio.”',cue:'Densas em /r/, ditas com nitidez.'},
+     {id:'p5b',name:'Trava-língua do dia',dose:'1 por dia × 5',desc:'“Três pratos de trigo para três tigres tristes.” · “O rato roeu a roupa do rei de Roma.” · “O brilho da brasa abrasou o Brasil.”',cue:'Devagar → acelerando, sem perder a vibração.'},
+     {id:'p5c',name:'Leitura em voz alta',dose:'5 min',desc:'Leia um texto seu (jurídico serve bem) marcando as palavras com /r/.',cue:'Monitore cada /r/ que aparecer.'},
+     {id:'p5d',name:'Fala monitorada',dose:'1 situação',desc:'Escolha 1 situação real do dia (uma ligação, parte de uma aula) para vigiar os /r/.',cue:'É aqui que o ganho vira fala natural.'},
+   ]},
+];
+const CLUSTER_GROUPS = [
+  {tag:'pr · br',words:'prato, prova, primo, aprender · Brasil, braço, brilho, abrir'},
+  {tag:'tr · dr',words:'tigre, trabalho, trilho, atrás · dragão, quadro, padre, adrenalina'},
+  {tag:'cr · gr',words:'cravo, criar, escrever · grade, grupo, agradecer, negro'},
+  {tag:'fr · vr',words:'fruta, frio, frente, sofrer · livro, palavra, lavrar, pobre'},
+];
+
+/* ---------- TELEGRAM MINI APP + ARMAZENAMENTO ---------- */
+const TG = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
+const MINIAPP = !!(TG && TG.initData);          // true só quando aberto dentro do Telegram
+function tgHdr(){ return MINIAPP ? {'X-Telegram-Init-Data':TG.initData} : {}; }
+
+// usa window.storage no preview do Claude; localStorage no site publicado (GitHub Pages/Telegram)
+const Store = {
+  async get(k){
+    if(typeof window!=='undefined' && window.storage){ try{const r=await window.storage.get(k); return r?r.value:null;}catch(e){return null;} }
+    try{ return localStorage.getItem('vibra:'+k); }catch(e){ return null; }
+  },
+  async set(k,v){
+    if(typeof window!=='undefined' && window.storage){ try{ await window.storage.set(k,v); return; }catch(e){} }
+    try{ localStorage.setItem('vibra:'+k, v); }catch(e){}
+  }
+};
+
+/* ---------- ESTADO ---------- */
+const DEFAULTS = {startDate:null, reminderTime:'08:00', reminderEnabled:false,
+                  syncUrl:'', syncToken:'', syncEnabled:false, pendingSync:[]};
+let settings = {...DEFAULTS};
+let log = {};
+const todayKey = ()=>{const d=new Date();return d.toISOString().slice(0,10);};
+async function load(){
+  const s=await Store.get('settings'); if(s){ try{ settings=Object.assign({...DEFAULTS}, JSON.parse(s)); }catch(e){} }
+  const l=await Store.get('log'); if(l){ try{ log=JSON.parse(l); }catch(e){} }
+  if(!settings.startDate){ settings.startDate=todayKey(); await saveSettings(); }
+}
+async function saveSettings(){ await Store.set('settings', JSON.stringify(settings)); }
+async function saveLog(){
+  await Store.set('log', JSON.stringify(log));
+  renderEvolution();
+  pushDay(todayKey());   // fire-and-forget; só age se a sincronização estiver ligada
+}
+
+/* ---------- LÓGICA DE FASE ---------- */
+function dayNumber(){
+  const start=new Date(settings.startDate+'T00:00:00');
+  const now=new Date(todayKey()+'T00:00:00');
+  return Math.max(0,Math.round((now-start)/86400000));
+}
+function weekNumber(){return Math.floor(dayNumber()/7)+1;}
+function currentPhase(){
+  const w=weekNumber();
+  if(w<=2)return PHASES[0]; if(w<=4)return PHASES[1]; if(w<=6)return PHASES[2];
+  if(w<=8)return PHASES[3]; return PHASES[4];
+}
+function todaysExercises(){
+  const ph=currentPhase();
+  let block=JSON.parse(JSON.stringify(ph.ex));
+  if(ph.n===4){
+    const g=CLUSTER_GROUPS[new Date().getDay()%CLUSTER_GROUPS.length];
+    block[1].desc='Hoje — '+g.tag+': '+g.words;
+  }
+  return WARMUP.concat(block);
+}
+
+/* ---------- RENDER: HOJE ---------- */
+function renderToday(){
+  const ph=currentPhase();
+  const exs=todaysExercises();
+  const t=todayKey();
+  const done=(log[t]&&log[t].done)||[];
+  const d=new Date();
+  const days=['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
+  const months=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+  document.getElementById('heroDate').textContent=days[d.getDay()]+', '+d.getDate()+' de '+months[d.getMonth()];
+  document.getElementById('phasechip').textContent='Fase '+ph.n+' · Sem '+weekNumber();
+  document.getElementById('heroPhase').textContent=ph.title;
+
+  const list=document.getElementById('todayList'); list.innerHTML='';
+  exs.forEach(ex=>{
+    const isDone=done.includes(ex.id);
+    const el=document.createElement('div');
+    el.className='ex'+(isDone?' done':'');
+    el.innerHTML=`
+      <div class="ex-head">
+        <div class="check" data-check="${ex.id}"><svg width="15" height="15" viewBox="0 0 15 15" fill="none"><path d="M3 8l3 3 6-7" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="ex-main" data-open>
+          <div class="ex-name">${ex.name}</div>
+          <div class="ex-dose">${ex.dose}</div>
+        </div>
+        <div class="ex-toggle" data-open>▾</div>
+      </div>
+      <div class="ex-body">
+        <p>${ex.desc}</p>
+        <div class="cue"><b>Dica:</b> ${ex.cue}</div>
+      </div>`;
+    el.querySelector('[data-check]').addEventListener('click',e=>{e.stopPropagation();toggleEx(ex.id);});
+    el.querySelectorAll('[data-open]').forEach(o=>o.addEventListener('click',()=>el.classList.toggle('open')));
+    list.appendChild(el);
+  });
+  updateProgress(exs,done);
+}
+function updateProgress(exs,done){
+  const total=exs.length, n=done.filter(id=>exs.some(e=>e.id===id)).length;
+  const pct=total? Math.round(n/total*100):0;
+  document.getElementById('ringPct').textContent=pct+'%';
+  document.getElementById('ringCount').textContent=n+'/'+total;
+  document.getElementById('ringFill').style.strokeDashoffset=264-(264*pct/100);
+  document.getElementById('heroTitle').textContent= pct===100?'Treino concluído!':(pct>0?'Continue —':'Vamos praticar');
+  // waveform amplitude ~ progress
+  const amp=4+(pct/100)*15;
+  let dpath='M0 23';
+  for(let x=0;x<=300;x+=10){const y=23-Math.sin(x/13)*amp;dpath+=' L'+x+' '+y.toFixed(1);}
+  document.getElementById('wavePath').setAttribute('d',dpath);
+  document.getElementById('wave').classList.toggle('full',pct===100);
+  const btn=document.getElementById('allBtn');
+  if(pct===100){btn.className='allbtn muted';btn.textContent='Desmarcar dia';btn.onclick=()=>setAll(false);}
+  else{btn.className='allbtn go';btn.textContent='Marcar tudo como feito';btn.onclick=()=>setAll(true);}
+}
+async function toggleEx(id){
+  const t=todayKey(); if(!log[t])log[t]={done:[],complete:false};
+  const i=log[t].done.indexOf(id);
+  if(i>=0)log[t].done.splice(i,1); else log[t].done.push(id);
+  const exs=todaysExercises();
+  log[t].complete=exs.every(e=>log[t].done.includes(e.id));
+  await saveLog(); renderToday(); renderStreak();
+  if(log[t].complete){ toast('Dia concluído! 🔥 corrente mantida'); try{ if(MINIAPP) TG.HapticFeedback.notificationOccurred('success'); }catch(e){} }
+}
+async function setAll(v){
+  const t=todayKey(); const exs=todaysExercises();
+  log[t]={done:v?exs.map(e=>e.id):[],complete:v};
+  await saveLog(); renderToday(); renderStreak();
+  if(v)toast('Tudo feito hoje! 🔥');
+}
+
+/* ---------- RENDER: STREAK (injetado na view Hoje) ---------- */
+function renderStreak(){
+  let host=document.getElementById('streakHost');
+  if(!host){host=document.createElement('div');host.id='streakHost';host.className='wrap';
+    document.getElementById('v-hoje').appendChild(host);}
+  const streak=calcStreak(), best=calcBest();
+  let heat='';
+  const todays=todayKey();
+  for(let i=41;i>=0;i--){
+    const d=new Date();d.setDate(d.getDate()-i);const k=d.toISOString().slice(0,10);
+    const e=log[k]; let c='d';
+    if(e&&e.complete)c='d f'; else if(e&&e.done&&e.done.length)c='d p';
+    if(k===todays)c+=' today';
+    heat+=`<div class="${c}" title="${k}"></div>`;
+  }
+  host.innerHTML=`
+    <h2 class="sec">Sua constância</h2>
+    <p class="lead">A corrente que você não quer quebrar.</p>
+    <div class="streakrow">
+      <div class="card"><div class="bignum flame">${streak}</div><div class="numlabel">dias seguidos 🔥</div></div>
+      <div class="card"><div class="bignum">${best}</div><div class="numlabel">melhor sequência</div></div>
+    </div>
+    <div class="card">
+      <div style="font-size:12px;color:var(--muted);font-weight:600;margin-bottom:8px">ÚLTIMAS 6 SEMANAS</div>
+      <div class="heat">${heat}</div>
+      <div class="heatlabels"><span>● concluído</span><span>● parcial</span><span>● vazio</span></div>
+    </div>`;
+}
+function calcStreak(){
+  let s=0;const d=new Date();
+  for(;;){const k=d.toISOString().slice(0,10);
+    if(log[k]&&log[k].complete){s++;d.setDate(d.getDate()-1);}
+    else if(k===todayKey()){d.setDate(d.getDate()-1);} // hoje ainda não conta como quebra
+    else break;}
+  return s;
+}
+function calcBest(){
+  const keys=Object.keys(log).filter(k=>log[k].complete).sort();
+  let best=0,run=0,prev=null;
+  keys.forEach(k=>{
+    if(prev){const diff=(new Date(k)-new Date(prev))/86400000;run=diff===1?run+1:1;}else run=1;
+    best=Math.max(best,run);prev=k;
+  });
+  return best;
+}
+
+/* ---------- RENDER: CRONOGRAMA ---------- */
+function renderTimeline(){
+  const cur=currentPhase().n;
+  document.getElementById('phaseTimeline').innerHTML=PHASES.map(p=>{
+    const cls=p.n<cur?'past':(p.n===cur?'cur':'');
+    return `<div class="ph ${cls}"><div class="dot"></div><div><div class="pw">${p.wk}</div><div class="pt">Fase ${p.n} · ${p.title}</div><div class="pd">${p.desc}</div></div></div>`;
+  }).join('');
+}
+
+/* ---------- RENDER: BIBLIOTECA ---------- */
+function renderLibrary(){
+  const c=document.getElementById('libContent');
+  const groups=[{tag:'Aquecimento (todo dia)',ex:WARMUP}].concat(
+    PHASES.map(p=>({tag:'Fase '+p.n+' · '+p.title,ex:p.ex})));
+  c.innerHTML=groups.map(g=>`
+    <div class="libgroup">
+      <h2 class="sec" style="font-size:17px">${g.tag}</h2>
+      ${g.ex.map(ex=>`
+        <div class="ex open">
+          <div class="ex-head"><div class="ex-main"><div class="ex-name">${ex.name}</div><div class="ex-dose">${ex.dose}</div></div></div>
+          <div class="ex-body"><p>${ex.desc.replace('GRUPO_PLACEHOLDER','Cicla pelos grupos: '+CLUSTER_GROUPS.map(x=>x.tag).join(' · '))}</p><div class="cue"><b>Dica:</b> ${ex.cue}</div></div>
+        </div>`).join('')}
+    </div>`).join('');
+}
+
+/* ---------- LEMBRETE ---------- */
+function initReminder(){
+  const sd=document.getElementById('startDate'); sd.value=settings.startDate;
+  sd.addEventListener('change',async()=>{settings.startDate=sd.value;await saveSettings();renderToday();renderStreak();renderTimeline();toast('Início atualizado');});
+  const rt=document.getElementById('remTime'); rt.value=settings.reminderTime;
+  rt.addEventListener('change',async()=>{settings.reminderTime=rt.value;await saveSettings();toast('Horário salvo');});
+  const tg=document.getElementById('remToggle'); if(settings.reminderEnabled)tg.classList.add('on');
+  tg.addEventListener('click',async()=>{
+    if(!tg.classList.contains('on')&&'Notification'in window){try{await Notification.requestPermission();}catch(e){}}
+    tg.classList.toggle('on');settings.reminderEnabled=tg.classList.contains('on');await saveSettings();
+  });
+  document.getElementById('testNotif').addEventListener('click',()=>{
+    if(!('Notification'in window)){toast('Este navegador não suporta notificações');return;}
+    if(Notification.permission==='granted'){new Notification('Vibra — hora de praticar',{body:'Sua sequência do dia está esperando 🔥'});}
+    else{Notification.requestPermission().then(p=>{if(p==='granted')new Notification('Vibra','Notificações ativadas!');else toast('Permissão negada');});}
+  });
+
+  // sincronização
+  const su=document.getElementById('syncUrl'); su.value=settings.syncUrl||'';
+  su.addEventListener('change',async()=>{settings.syncUrl=su.value.trim();await saveSettings();});
+  const st=document.getElementById('syncToken'); st.value=settings.syncToken||'';
+  st.addEventListener('change',async()=>{settings.syncToken=st.value.trim();await saveSettings();});
+  const sg=document.getElementById('syncToggle'); if(settings.syncEnabled)sg.classList.add('on');
+  sg.addEventListener('click',async()=>{
+    sg.classList.toggle('on'); settings.syncEnabled=sg.classList.contains('on'); await saveSettings();
+    if(settings.syncEnabled){ if(!apiBase()||!settings.syncToken){setSyncStatus('Preencha endereço e token','err');} else {await pullFromServer();} }
+    else setSyncStatus('Sincronização desligada');
+  });
+  document.getElementById('syncNow').addEventListener('click',async()=>{
+    if(!apiBase()||!settings.syncToken){setSyncStatus('Preencha endereço e token','err');toast('Falta endereço ou token');return;}
+    if(!settings.syncEnabled){settings.syncEnabled=true;sg.classList.add('on');await saveSettings();}
+    const ok=await pullFromServer(); toast(ok?'Sincronizado 🔄':'Não consegui conectar');
+  });
+  if(settings.syncEnabled){ setSyncStatus(apiBase()?'Pronto para sincronizar':'Não configurado'); }
+
+  if(MINIAPP){
+    // identidade automática via Telegram: dispensa token e chave manual
+    const tokField=document.getElementById('syncToken').closest('.field'); if(tokField)tokField.style.display='none';
+    const sw=document.getElementById('syncToggle').closest('.switch'); if(sw)sw.style.display='none';
+    const urlHint=document.querySelector('#syncUrl').previousElementSibling;
+    if(urlHint) urlHint.textContent='Cole aqui a URL HTTPS do seu túnel (ex.: cloudflared). É a única coisa necessária.';
+    setSyncStatus('Conectado via Telegram ✓','ok');
+  }
+}
+
+/* ---------- NAV + UTIL ---------- */
+function go(v){
+  document.querySelectorAll('.view').forEach(s=>s.classList.remove('active'));
+  document.getElementById('v-'+v).classList.add('active');
+  document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.go===v));
+  window.scrollTo(0,0);
+}
+document.querySelectorAll('nav.tabs button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));
+let toastT;function toast(m){const el=document.getElementById('toast');el.textContent=m;el.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('show'),2400);}
+
+/* ---------- SINCRONIZAÇÃO (fonte da verdade = SQLite do bot) ---------- */
+function apiBase(){return (settings.syncUrl||'').replace(/\/+$/,'');}
+function setSyncStatus(msg,kind){
+  const el=document.getElementById('syncStatus'); if(!el)return;
+  el.textContent=msg; el.className='syncstat'+(kind?' '+kind:'');
+}
+function mergeLog(remote){
+  Object.keys(remote||{}).forEach(date=>{
+    const rem=remote[date]||{}, loc=log[date]||{done:[],complete:false};
+    const done=Array.from(new Set([...(loc.done||[]),...(rem.done||[])]));
+    log[date]={done, complete:!!(loc.complete||rem.complete)};   // completar nunca regride
+  });
+}
+async function pullFromServer(){
+  if(!settings.syncEnabled||!apiBase())return false;
+  setSyncStatus('Sincronizando…');
+  try{
+    const r=await fetch(apiBase()+'/api/log?token='+encodeURIComponent(settings.syncToken), {headers:tgHdr()});
+    if(!r.ok)throw new Error('http');
+    mergeLog(await r.json());
+    try{await window.storage.set('log',JSON.stringify(log));}catch(e){}
+    await flushQueue();
+    setSyncStatus('Sincronizado ✓ '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}),'ok');
+    renderToday(); renderStreak(); renderEvolution();
+    return true;
+  }catch(e){ setSyncStatus('Sem conexão com o servidor','err'); return false; }
+}
+async function pushDay(date){
+  if(!settings.syncEnabled||!apiBase())return;
+  const rec=log[date]||{done:[],complete:false};
+  try{
+    const r=await fetch(apiBase()+'/api/mark',{method:'POST',headers:Object.assign({'Content-Type':'application/json'}, tgHdr()),
+      body:JSON.stringify({token:settings.syncToken,date,done:rec.done,complete:rec.complete})});
+    if(!r.ok)throw new Error('http');
+    setSyncStatus('Sincronizado ✓','ok');
+  }catch(e){ queueOffline(date); setSyncStatus('Offline — sincroniza quando voltar','err'); }
+}
+function queueOffline(date){
+  settings.pendingSync=Array.from(new Set([...(settings.pendingSync||[]),date])); saveSettings();
+}
+async function flushQueue(){
+  if(!settings.pendingSync||!settings.pendingSync.length)return;
+  const q=[...settings.pendingSync]; settings.pendingSync=[]; await saveSettings();
+  for(const d of q){
+    const rec=log[d]||{done:[],complete:false};
+    try{await fetch(apiBase()+'/api/mark',{method:'POST',headers:Object.assign({'Content-Type':'application/json'}, tgHdr()),
+      body:JSON.stringify({token:settings.syncToken,date:d,done:rec.done,complete:rec.complete})});}
+    catch(e){queueOffline(d);}
+  }
+}
+
+/* ---------- RENDER: EVOLUÇÃO ---------- */
+function renderEvolution(){
+  const host=document.getElementById('evoChart'); if(!host)return;
+  const start=new Date(settings.startDate+'T00:00:00');
+  const elapsed=dayNumber()+1;
+  const weeks=Math.max(1,Math.min(12,Math.floor((elapsed-1)/7)+1));
+  const curWeek=weekNumber();
+  let totalComplete=0, data=[];
+  for(let w=0;w<weeks;w++){
+    let c=0;
+    for(let i=0;i<7;i++){
+      const d=new Date(start); d.setDate(d.getDate()+w*7+i);
+      const k=d.toISOString().slice(0,10);
+      if(log[k]&&log[k].complete)c++;
+    }
+    data.push(c); totalComplete+=c;
+  }
+  const adh=elapsed? Math.round(totalComplete/Math.min(elapsed,weeks*7)*100):0;
+  document.getElementById('evoAdh').textContent=adh+'%';
+  document.getElementById('evoDays').textContent=totalComplete;
+  if(totalComplete===0){
+    host.innerHTML='<div class="evo-empty">Ainda sem dias concluídos.<br>Marque os exercícios de hoje para começar a curva.</div>';
+    return;
+  }
+  host.innerHTML=data.map((c,i)=>{
+    const h=Math.round(c/7*100);
+    const cur=(i+1)===curWeek?' cur':'';
+    return `<div class="bcol"><div class="bval">${c}</div><div class="bar${cur}" style="height:${h}%"></div><div class="blab">S${i+1}</div></div>`;
+  }).join('');
+}
+(async function(){
+  await load();
+  if(MINIAPP){
+    try{ TG.ready(); TG.expand(); }catch(e){}
+    try{ TG.setHeaderColor('#1E4540'); TG.setBackgroundColor('#EBEFE8'); }catch(e){}
+    settings.syncEnabled=true; await saveSettings();   // dentro do Telegram, sincroniza sempre
+  }
+  renderToday(); renderStreak(); renderTimeline(); renderLibrary(); renderEvolution(); initReminder();
+  document.getElementById('loading').style.display='none';
+  document.getElementById('app').style.display='block';
+  // Mini App autentica por initData (não exige token); PWA exige token
+  if(settings.syncEnabled && apiBase() && (MINIAPP || settings.syncToken)){ pullFromServer(); }
+  window.addEventListener('online', ()=>{ if(settings.syncEnabled) pullFromServer(); });
+})();
+</script>
+</body>
+</html>
