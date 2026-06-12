@@ -278,9 +278,9 @@
       </div>
     </div>
 
-    <h2 class="sec">Sincronização</h2>
-    <p class="lead">Para o app e o bot compartilharem o mesmo histórico.</p>
-    <div class="card">
+    <h2 class="sec" id="syncHead">Sincronização</h2>
+    <p class="lead" id="syncLead">Para o app e o bot compartilharem o mesmo histórico.</p>
+    <div class="card" id="syncCard">
       <div class="field">
         <label for="syncUrl">Endereço do servidor (bot)</label>
         <div class="hint">A URL onde o bot expõe a API. Ex.: http://192.168.0.10:8770 (mesma rede) ou seu túnel HTTPS.</div>
@@ -300,6 +300,10 @@
       </div>
       <button class="syncbtn" id="syncNow">Sincronizar agora</button>
       <div class="syncstat" id="syncStatus">Não configurado</div>
+    </div>
+
+    <div class="card" id="cloudNote" style="display:none;background:#F3FAF6;border:1px solid #BFE3D4;font-size:13.5px;color:var(--ink-soft)">
+      ✓ <b style="color:var(--done)">Sincronizado pela sua conta Telegram.</b> Seu histórico fica guardado na nuvem do Telegram e acompanha você em todos os aparelhos — sem servidor e sem túnel.
     </div>
 
     <h2 class="sec">Instalar como app</h2>
@@ -413,6 +417,13 @@ const Store = {
   }
 };
 
+/* ---------- TELEGRAM CLOUDSTORAGE (sem servidor; sincroniza entre aparelhos) ---------- */
+const Cloud = (MINIAPP && TG.CloudStorage) ? TG.CloudStorage : null;
+function cloudGet(key){return new Promise(r=>{try{Cloud.getItem(key,(e,v)=>r(e?null:(v||null)));}catch(_){r(null);}});}
+function cloudSet(key,val){return new Promise(r=>{try{Cloud.setItem(key,val,(e,ok)=>r(!e&&!!ok));}catch(_){r(false);}});}
+function cloudKeys(){return new Promise(r=>{try{Cloud.getKeys((e,k)=>r(e?[]:(k||[])));}catch(_){r([]);}});}
+const ym = s => s.slice(0,7);   // 'AAAA-MM-DD' -> 'AAAA-MM'  (chave de bloco mensal)
+
 /* ---------- ESTADO ---------- */
 const DEFAULTS = {startDate:null, reminderTime:'08:00', reminderEnabled:false,
                   syncUrl:'', syncToken:'', syncEnabled:false, pendingSync:[]};
@@ -420,15 +431,31 @@ let settings = {...DEFAULTS};
 let log = {};
 const todayKey = ()=>{const d=new Date();return d.toISOString().slice(0,10);};
 async function load(){
-  const s=await Store.get('settings'); if(s){ try{ settings=Object.assign({...DEFAULTS}, JSON.parse(s)); }catch(e){} }
-  const l=await Store.get('log'); if(l){ try{ log=JSON.parse(l); }catch(e){} }
+  if(Cloud){
+    const s=await cloudGet('settings'); if(s){ try{ settings=Object.assign({...DEFAULTS}, JSON.parse(s)); }catch(e){} }
+    const keys=(await cloudKeys()).filter(k=>k.indexOf('log_')===0);
+    for(const k of keys){ const v=await cloudGet(k); if(v){ try{ Object.assign(log, JSON.parse(v)); }catch(e){} } }
+  } else {
+    const s=await Store.get('settings'); if(s){ try{ settings=Object.assign({...DEFAULTS}, JSON.parse(s)); }catch(e){} }
+    const l=await Store.get('log'); if(l){ try{ log=JSON.parse(l); }catch(e){} }
+  }
   if(!settings.startDate){ settings.startDate=todayKey(); await saveSettings(); }
 }
-async function saveSettings(){ await Store.set('settings', JSON.stringify(settings)); }
+async function saveSettings(){
+  if(Cloud){ await cloudSet('settings', JSON.stringify(settings)); return; }
+  await Store.set('settings', JSON.stringify(settings));
+}
 async function saveLog(){
+  if(Cloud){
+    const t=todayKey(), key='log_'+ym(t), chunk={};
+    Object.keys(log).forEach(d=>{ if(ym(d)===ym(t)) chunk[d]=log[d]; });   // só o mês corrente muda
+    await cloudSet(key, JSON.stringify(chunk));
+    renderEvolution();
+    return;
+  }
   await Store.set('log', JSON.stringify(log));
   renderEvolution();
-  pushDay(todayKey());   // fire-and-forget; só age se a sincronização estiver ligada
+  pushDay(todayKey());   // fire-and-forget; só age se a sincronização por servidor estiver ligada
 }
 
 /* ---------- LÓGICA DE FASE ---------- */
@@ -629,12 +656,15 @@ function initReminder(){
   });
   if(settings.syncEnabled){ setSyncStatus(apiBase()?'Pronto para sincronizar':'Não configurado'); }
 
-  if(MINIAPP){
-    // identidade automática via Telegram: dispensa token e chave manual
+  if(MINIAPP && Cloud){
+    ['syncHead','syncLead','syncCard'].forEach(id=>{const el=document.getElementById(id); if(el)el.style.display='none';});
+    const note=document.getElementById('cloudNote'); if(note)note.style.display='block';
+  } else if(MINIAPP){
+    // Mini App sem CloudStorage (cliente antigo): usa servidor, identidade por initData
     const tokField=document.getElementById('syncToken').closest('.field'); if(tokField)tokField.style.display='none';
     const sw=document.getElementById('syncToggle').closest('.switch'); if(sw)sw.style.display='none';
     const urlHint=document.querySelector('#syncUrl').previousElementSibling;
-    if(urlHint) urlHint.textContent='Cole aqui a URL HTTPS do seu túnel (ex.: cloudflared). É a única coisa necessária.';
+    if(urlHint) urlHint.textContent='Cole a URL HTTPS do seu túnel (ex.: cloudflared). É a única coisa necessária.';
     setSyncStatus('Conectado via Telegram ✓','ok');
   }
 }
@@ -735,13 +765,13 @@ function renderEvolution(){
   if(MINIAPP){
     try{ TG.ready(); TG.expand(); }catch(e){}
     try{ TG.setHeaderColor('#1E4540'); TG.setBackgroundColor('#EBEFE8'); }catch(e){}
-    settings.syncEnabled=true; await saveSettings();   // dentro do Telegram, sincroniza sempre
+    if(!Cloud){ settings.syncEnabled=true; await saveSettings(); }   // sem CloudStorage: cai no servidor
   }
   renderToday(); renderStreak(); renderTimeline(); renderLibrary(); renderEvolution(); initReminder();
   document.getElementById('loading').style.display='none';
   document.getElementById('app').style.display='block';
-  // Mini App autentica por initData (não exige token); PWA exige token
-  if(settings.syncEnabled && apiBase() && (MINIAPP || settings.syncToken)){ pullFromServer(); }
+  // CloudStorage não precisa de servidor; só o modo servidor faz pull
+  if(!Cloud && settings.syncEnabled && apiBase() && (MINIAPP || settings.syncToken)){ pullFromServer(); }
   window.addEventListener('online', ()=>{ if(settings.syncEnabled) pullFromServer(); });
 })();
 </script>
