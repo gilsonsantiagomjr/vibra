@@ -307,8 +307,12 @@
     </div>
 
     <h2 class="sec">Instalar como app</h2>
-    <div class="card" style="font-size:13.5px;color:var(--ink-soft)">
-      No navegador do celular, abra o menu e toque em <b>Adicionar à tela inicial</b>. O Vibra passa a abrir como um aplicativo, em tela cheia, e seus dados ficam salvos no aparelho.
+    <div class="card" id="installCard" style="font-size:13.5px;color:var(--ink-soft)">
+      <div id="installBrowser">No navegador do celular, abra o menu e toque em <b>Adicionar à tela inicial</b>. O Vibra passa a abrir como um aplicativo, em tela cheia, e seus dados ficam salvos no aparelho.</div>
+      <div id="installTelegram" style="display:none">
+        Crie um atalho do Vibra na tela inicial — ele abre direto aqui no Telegram, com seu histórico sincronizado pela nuvem.
+        <button class="syncbtn" id="tgInstallBtn" style="margin-top:12px">📲 Adicionar à tela inicial</button>
+      </div>
     </div>
   </div>
 </section>
@@ -666,6 +670,22 @@ function initReminder(){
     const urlHint=document.querySelector('#syncUrl').previousElementSibling;
     if(urlHint) urlHint.textContent='Cole a URL HTTPS do seu túnel (ex.: cloudflared). É a única coisa necessária.';
     setSyncStatus('Conectado via Telegram ✓','ok');
+  }
+
+  // instalar na tela inicial pelo próprio Telegram (Bot API 8.0+) — abre o Mini App direto, com sync
+  if(MINIAPP){
+    const ib=document.getElementById('installBrowser'), it=document.getElementById('installTelegram');
+    if(ib)ib.style.display='none'; if(it)it.style.display='block';
+    const btn=document.getElementById('tgInstallBtn');
+    if(btn){
+      if(TG.addToHomeScreen){
+        btn.addEventListener('click', ()=>{ try{ TG.addToHomeScreen(); }catch(e){} });
+        if(TG.checkHomeScreenStatus){ try{ TG.checkHomeScreenStatus(s=>{ if(s==='added'){ btn.textContent='Já está na sua tela inicial ✓'; btn.disabled=true; btn.style.opacity=.7; } }); }catch(e){} }
+      } else {
+        btn.textContent='Atualize o Telegram para usar isto';
+        btn.disabled=true; btn.style.opacity=.6;
+      }
+    }
   }
 }
 
