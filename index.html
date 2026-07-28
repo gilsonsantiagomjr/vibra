@@ -266,8 +266,9 @@
     <div class="card">
       <div class="field">
         <label for="startDate">Início do programa</label>
-        <div class="hint">Define em que semana/fase você está. Ajuste se já começou antes.</div>
+        <div class="hint">Ajuste a data se quiser recontar os dias a partir dela — isso reinicia sua fase para a 1, dia 1. Seu histórico de exercícios marcados não é apagado.</div>
         <input type="date" id="startDate">
+        <button class="testbtn" id="resetProgBtn" style="margin-top:10px;border-color:#F6D9C3;color:var(--apricot)">↺ Reiniciar agora (Fase 1, dia 1)</button>
       </div>
       <div class="field">
         <label for="remTime">Horário do lembrete</label>
@@ -722,9 +723,32 @@ function renderLibrary(){
 }
 
 /* ---------- LEMBRETE ---------- */
+function askConfirm(msg){
+  return new Promise(resolve=>{
+    if(MINIAPP && TG.showConfirm){ try{ TG.showConfirm(msg, ok=>resolve(!!ok)); return; }catch(e){} }
+    resolve(window.confirm(msg));
+  });
+}
+async function resetToDate(newDate){
+  settings.startDate=newDate;
+  settings.phaseStart={"1":newDate,"2":null,"3":null,"4":null,"5":null};
+  await saveSettings();
+  renderToday(); renderStreak(); renderTimeline(); renderEvolution();
+  toast('Reiniciado — Fase 1, dia 1');
+}
 function initReminder(){
   const sd=document.getElementById('startDate'); sd.value=settings.startDate;
-  sd.addEventListener('change',async()=>{settings.startDate=sd.value;await saveSettings();renderToday();renderStreak();renderTimeline();toast('Início atualizado');});
+  sd.addEventListener('change',async()=>{
+    const ok=await askConfirm('Mudar o início reinicia sua contagem para a Fase 1, dia 1 (a partir dessa data). Seu histórico de exercícios marcados não é apagado. Confirmar?');
+    if(!ok){ sd.value=settings.startDate; return; }
+    await resetToDate(sd.value);
+  });
+  document.getElementById('resetProgBtn').addEventListener('click', async ()=>{
+    const ok=await askConfirm('Isso reinicia a contagem de dias para hoje — você volta para a Fase 1, dia 1. Seu histórico de exercícios marcados não é apagado. Confirmar?');
+    if(!ok) return;
+    sd.value=todayKey();
+    await resetToDate(todayKey());
+  });
   const rt=document.getElementById('remTime'); rt.value=settings.reminderTime;
   rt.addEventListener('change',async()=>{settings.reminderTime=rt.value;await saveSettings();toast('Horário salvo');});
   const tg=document.getElementById('remToggle'); if(settings.reminderEnabled)tg.classList.add('on');
