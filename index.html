@@ -172,6 +172,15 @@
   .evo-bars .blab{font-family:'Spline Sans Mono';font-size:10px;color:var(--muted);margin-top:6px}
   .evo-bars .bval{font-family:'Spline Sans Mono';font-size:11px;font-weight:700;color:var(--ink-soft);margin-bottom:4px}
   .evo-empty{color:var(--muted);font-size:13px;text-align:center;padding:30px 10px}
+
+  /* autoteste + avanço de fase */
+  .mastery-card{padding-bottom:16px}
+  .mastery-row{display:flex;gap:10px}
+  .mbtn{flex:1;border:1px solid var(--line);background:#fff;color:var(--ink-soft);font-family:'Inter';
+    font-weight:600;font-size:13.5px;padding:11px 8px;border-radius:12px;cursor:pointer;transition:.15s}
+  .mbtn.sel-yes{background:var(--done);border-color:var(--done);color:#fff}
+  .mbtn.sel-no{background:#F3B98C;border-color:var(--apricot);color:#fff}
+  .advance-banner{background:#F3FAF6;border:1px solid #BFE3D4}
 </style>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
@@ -235,7 +244,7 @@
       </table>
     </div>
     <div class="note" style="background:#fff;border-color:var(--line);color:var(--ink-soft)">
-      <b style="color:var(--petrol)">Critério para avançar de fase:</b> acertar o alvo da fase em ~8 de 10 tentativas, em 2 dias seguidos. Qualidade &gt; quantidade — sentiu dor ou cansaço, pause.
+      <b style="color:var(--petrol)">Critério para avançar de fase:</b> cumprido o piso mínimo de dias, acertar o alvo em ~8 de 10 tentativas em 2 dias seguidos. O app mostra um autoteste diário e avisa quando você estiver pronto para avançar — não é mais um calendário fixo. Qualidade &gt; quantidade — sentiu dor ou cansaço, pause.
     </div>
   </div>
 </section>
@@ -357,7 +366,7 @@ const WARMUP = [
   {id:'w5',name:'Soltar a mandíbula',dose:'5×',desc:'Abrir/fechar lento, soltando a tensão; um bocejo ajuda.',cue:'Mandíbula travada mata a vibração.'},
 ];
 const PHASES = [
-  {n:1,wk:'Sem 1–2',title:'Tônus e propriocepção',short:'Tônus',
+  {n:1,floor:5,typical:[7,10],ceiling:14,title:'Tônus e propriocepção',short:'Tônus',
    desc:'Acordar e tonificar a ponta; fixar a sensação do ponto alveolar. Ainda sem buscar vibração.',
    ex:[
      {id:'p1a',name:'Toques alveolares',dose:'15 toques × 3 por som',desc:'Toque rápido o rebordo alveolar com a ponta: t-t-t-t, depois d, n, l.',cue:'Língua larga e relaxada; só a ponta toca.'},
@@ -366,7 +375,7 @@ const PHASES = [
      {id:'p1d',name:'Elevação sustentada',dose:'8s × 8',desc:'Leve a ponta ao rebordo e segure com tônus.',cue:'Sem tremer; se tremer, descanse.'},
      {id:'p1e',name:'“Dadadá” relaxado',dose:'3× 10s',desc:'Repita “da-da-da” leve e rápido, língua frouxa.',cue:'A base do futuro trill.'},
    ]},
-  {n:2,wk:'Sem 3–4',title:'Eliciar a vibração',short:'Eliciar',
+  {n:2,floor:7,typical:[10,14],ceiling:21,title:'Eliciar a vibração',short:'Eliciar',
    desc:'Transformar o toque único (tap) na primeira vibração, partindo do /d/ acelerado.',
    ex:[
      {id:'p2a',name:'“Dadadá” acelerado',dose:'10 × 2 séries',desc:'Acelere “dadadada” mantendo a língua bem relaxada até a ponta “bater sozinha”.',cue:'Deixe o ar assumir — não force a língua.'},
@@ -374,7 +383,7 @@ const PHASES = [
      {id:'p2c',name:'Clusters-gatilho',dose:'5 de cada × 2 séries',desc:'“tro–tra–tre–tri–tru”, “dro–dra–dre–dri–dru”.',cue:'A oclusiva pré-posiciona a língua e dispara a vibração — é o melhor atalho.'},
      {id:'p2d',name:'Sopro direcionado',dose:'5× 8s',desc:'Sopre fino e contínuo por um canudo.',cue:'Treina fluxo de ar central.'},
    ]},
-  {n:3,wk:'Sem 5–6',title:'Estabilizar a vibração',short:'Estabilizar',
+  {n:3,floor:7,typical:[10,14],ceiling:21,title:'Estabilizar a vibração',short:'Estabilizar',
    desc:'Produzir o /r/ vibrante de forma voluntária e sustentada, depois em sílabas.',
    ex:[
      {id:'p3a',name:'Trill sustentado',dose:'10 reps (meta 3–5s)',desc:'“rrrrr” cada vez mais longo e estável.',cue:'Se fugir, volte ao “dadadá” e redispare.'},
@@ -382,13 +391,13 @@ const PHASES = [
      {id:'p3c',name:'Sílabas VCV',dose:'8 de cada',desc:'arra · erre · irri · orro · urru.',cue:'Vibração entre vogais (mais difícil).'},
      {id:'p3d',name:'Alternância',dose:'5 sequências',desc:'“rra-rre-rri-rro-rru” fluido, sem parar.',cue:'Coordenação com mudança de vogal.'},
    ]},
-  {n:4,wk:'Sem 7–8',title:'Encontros consonantais',short:'Encontros',
+  {n:4,floor:7,typical:[10,14],ceiling:21,title:'Encontros consonantais',short:'Encontros',
    desc:'Seus alvos reais: pr, br, tr, dr, cr, gr, fr, vr. Um grupo por dia, ciclando.',
    ex:[
      {id:'p4a',name:'Aquecimento do cluster',dose:'5× por cluster',desc:'Repita o grupo do dia em sílabas antes das palavras.',cue:'Pré-posicione a ponta com a oclusiva.'},
      {id:'p4b',name:'Palavras do dia',dose:'5× por palavra · 3 grupos',desc:'GRUPO_PLACEHOLDER',cue:'Início de palavra é mais fácil; intervocálico é o desafio.'},
    ]},
-  {n:5,wk:'Sem 9–12',title:'Frases e fala espontânea',short:'Frases',
+  {n:5,floor:14,typical:[21,28],ceiling:42,title:'Frases e fala espontânea',short:'Frases',
    desc:'Generalizar para a fala real — a etapa que mais importa e mais se esquece.',
    ex:[
      {id:'p5a',name:'Frases-carga',dose:'10×',desc:'“O professor trouxe três livros pretos.” / “O tigre cruzou a trilha próximo ao rio.”',cue:'Densas em /r/, ditas com nitidez.'},
@@ -430,7 +439,7 @@ const ym = s => s.slice(0,7);   // 'AAAA-MM-DD' -> 'AAAA-MM'  (chave de bloco me
 
 /* ---------- ESTADO ---------- */
 const DEFAULTS = {startDate:null, reminderTime:'08:00', reminderEnabled:false,
-                  syncUrl:'', syncToken:'', syncEnabled:false, pendingSync:[]};
+                  syncUrl:'', syncToken:'', syncEnabled:false, pendingSync:[], phaseStart:null};
 let settings = {...DEFAULTS};
 let log = {};
 const todayKey = ()=>{const d=new Date();return d.toISOString().slice(0,10);};
@@ -444,6 +453,21 @@ async function load(){
     const l=await Store.get('log'); if(l){ try{ log=JSON.parse(l); }catch(e){} }
   }
   if(!settings.startDate){ settings.startDate=todayKey(); await saveSettings(); }
+  if(!settings.phaseStart){ migratePhaseStart(); await saveSettings(); }
+}
+function migratePhaseStart(){
+  // primeira vez com o modelo adaptativo: preserva o progresso já feito sob o calendário antigo (por semanas)
+  const start=new Date(settings.startDate+'T00:00:00');
+  const elapsed=Math.max(0,Math.round((new Date(todayKey()+'T00:00:00')-start)/86400000));
+  const ps={"1":settings.startDate,"2":null,"3":null,"4":null,"5":null};
+  const oldOffsets={2:14,3:28,4:42,5:56};   // limites do antigo cronograma por semanas (2/4/6/8)
+  Object.keys(oldOffsets).forEach(n=>{
+    if(elapsed>=oldOffsets[n]){
+      const d=new Date(start); d.setDate(d.getDate()+oldOffsets[n]);
+      ps[n]=d.toISOString().slice(0,10);
+    }
+  });
+  settings.phaseStart=ps;
 }
 async function saveSettings(){
   if(Cloud){ await cloudSet('settings', JSON.stringify(settings)); return; }
@@ -462,17 +486,51 @@ async function saveLog(){
   pushDay(todayKey());   // fire-and-forget; só age se a sincronização por servidor estiver ligada
 }
 
-/* ---------- LÓGICA DE FASE ---------- */
+/* ---------- LÓGICA DE FASE (geral — usada na Evolução) ---------- */
 function dayNumber(){
   const start=new Date(settings.startDate+'T00:00:00');
   const now=new Date(todayKey()+'T00:00:00');
   return Math.max(0,Math.round((now-start)/86400000));
 }
 function weekNumber(){return Math.floor(dayNumber()/7)+1;}
+
+/* ---------- LÓGICA ADAPTATIVA POR CRITÉRIO (piso · típico · teto) ---------- */
+function phaseStartDate(n){ return settings.phaseStart && settings.phaseStart[String(n)]; }
 function currentPhase(){
-  const w=weekNumber();
-  if(w<=2)return PHASES[0]; if(w<=4)return PHASES[1]; if(w<=6)return PHASES[2];
-  if(w<=8)return PHASES[3]; return PHASES[4];
+  let cur=PHASES[0];
+  for(const p of PHASES){ const sd=phaseStartDate(p.n); if(sd && sd<=todayKey()) cur=p; }
+  return cur;
+}
+function daysInPhase(ph){
+  const sd=phaseStartDate(ph.n)||settings.startDate;
+  const start=new Date(sd+'T00:00:00'), now=new Date(todayKey()+'T00:00:00');
+  return Math.max(0,Math.round((now-start)/86400000))+1;   // dia 1, 2, 3... da fase
+}
+function masteryStreak(ph){
+  // dias consecutivos (terminando hoje ou ontem) com autoteste positivo, dentro da fase atual
+  const sd=phaseStartDate(ph.n)||settings.startDate;
+  let s=0, d=new Date(todayKey()+'T00:00:00');
+  for(;;){
+    const k=d.toISOString().slice(0,10);
+    if(k<sd) break;
+    const rec=log[k];
+    if(rec && rec.mastery===true){ s++; d.setDate(d.getDate()-1); }
+    else if(k===todayKey()){ d.setDate(d.getDate()-1); }   // hoje ainda não respondido não quebra
+    else break;
+  }
+  return s;
+}
+function canAdvance(ph){ return daysInPhase(ph)>=ph.floor && masteryStreak(ph)>=2 && ph.n<5; }
+function ceilingExceeded(ph){ return daysInPhase(ph)>ph.ceiling; }
+async function advancePhase(){
+  const ph=currentPhase(); if(ph.n>=5) return;
+  settings.phaseStart[String(ph.n+1)]=todayKey();
+  await saveSettings(); renderToday(); renderTimeline();
+  toast('Avançou para a Fase '+(ph.n+1)+' 🎉');
+}
+async function setMastery(v){
+  const t=todayKey(); if(!log[t])log[t]={done:[],complete:false};
+  log[t].mastery=v; await saveLog(); renderToday();
 }
 function todaysExercises(){
   const ph=currentPhase();
@@ -490,11 +548,12 @@ function renderToday(){
   const exs=todaysExercises();
   const t=todayKey();
   const done=(log[t]&&log[t].done)||[];
+  const mastery=log[t]&&log[t].mastery;
   const d=new Date();
   const days=['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
   const months=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
   document.getElementById('heroDate').textContent=days[d.getDay()]+', '+d.getDate()+' de '+months[d.getMonth()];
-  document.getElementById('phasechip').textContent='Fase '+ph.n+' · Sem '+weekNumber();
+  document.getElementById('phasechip').textContent='Fase '+ph.n+' · dia '+daysInPhase(ph);
   document.getElementById('heroPhase').textContent=ph.title;
 
   const list=document.getElementById('todayList'); list.innerHTML='';
@@ -520,6 +579,40 @@ function renderToday(){
     list.appendChild(el);
   });
   updateProgress(exs,done);
+  renderMastery(ph,mastery);
+}
+function renderMastery(ph,mastery){
+  let host=document.getElementById('masteryHost');
+  if(!host){ host=document.createElement('div'); host.id='masteryHost';
+    document.getElementById('todayList').insertAdjacentElement('afterend', host); }
+  let html=`
+    <div class="card mastery-card">
+      <div class="eyebrow">Autoteste do dia</div>
+      <div style="font-weight:600;margin:4px 0 10px">Conseguiu a vibração do alvo de hoje de forma consistente?</div>
+      <div class="mastery-row">
+        <button class="mbtn ${mastery===true?'sel-yes':''}" data-m="1">Sim, consegui</button>
+        <button class="mbtn ${mastery===false?'sel-no':''}" data-m="0">Ainda não</button>
+      </div>
+    </div>`;
+  if(canAdvance(ph)){
+    html+=`
+    <div class="card advance-banner">
+      <div style="font-weight:700;font-size:15px;color:var(--done)">✓ Pronto para avançar</div>
+      <p style="margin:4px 0 12px;font-size:13.5px;color:var(--ink-soft)">Você cumpriu o piso da Fase ${ph.n} e acertou o alvo em 2 dias seguidos — critério atingido.</p>
+      <button class="allbtn go" id="advBtn">Avançar para a Fase ${ph.n+1}</button>
+    </div>`;
+  } else if(ceilingExceeded(ph)){
+    html+=`
+    <div class="card" style="background:#FFF6EF;border:1px solid #F6D9C3">
+      <div style="font-weight:700;font-size:14px;color:var(--apricot)">Passou do teto desta fase</div>
+      <p style="margin:4px 0 0;font-size:13.5px;color:var(--ink-soft)">Não é fracasso — é sinal de rever a técnica com sua fono antes de seguir em frente.</p>
+    </div>`;
+  }
+  host.innerHTML=html;
+  const y=host.querySelector('[data-m="1"]'), n=host.querySelector('[data-m="0"]');
+  if(y)y.addEventListener('click',()=>setMastery(true));
+  if(n)n.addEventListener('click',()=>setMastery(false));
+  const adv=document.getElementById('advBtn'); if(adv)adv.addEventListener('click',advancePhase);
 }
 function updateProgress(exs,done){
   const total=exs.length, n=done.filter(id=>exs.some(e=>e.id===id)).length;
@@ -549,7 +642,8 @@ async function toggleEx(id){
 }
 async function setAll(v){
   const t=todayKey(); const exs=todaysExercises();
-  log[t]={done:v?exs.map(e=>e.id):[],complete:v};
+  const prevMastery=log[t]&&log[t].mastery;
+  log[t]={done:v?exs.map(e=>e.id):[],complete:v, mastery:prevMastery};
   await saveLog(); renderToday(); renderStreak();
   if(v)toast('Tudo feito hoje! 🔥');
 }
@@ -605,7 +699,9 @@ function renderTimeline(){
   const cur=currentPhase().n;
   document.getElementById('phaseTimeline').innerHTML=PHASES.map(p=>{
     const cls=p.n<cur?'past':(p.n===cur?'cur':'');
-    return `<div class="ph ${cls}"><div class="dot"></div><div><div class="pw">${p.wk}</div><div class="pt">Fase ${p.n} · ${p.title}</div><div class="pd">${p.desc}</div></div></div>`;
+    const range=`Piso ${p.floor} · típico ${p.typical[0]}–${p.typical[1]} · teto ${p.ceiling} dias`;
+    const now=(p.n===cur)?` · você: dia ${daysInPhase(p)}`:'';
+    return `<div class="ph ${cls}"><div class="dot"></div><div><div class="pw">${range}${now}</div><div class="pt">Fase ${p.n} · ${p.title}</div><div class="pd">${p.desc}</div></div></div>`;
   }).join('');
 }
 
@@ -755,7 +851,7 @@ function renderEvolution(){
   const host=document.getElementById('evoChart'); if(!host)return;
   const start=new Date(settings.startDate+'T00:00:00');
   const elapsed=dayNumber()+1;
-  const weeks=Math.max(1,Math.min(12,Math.floor((elapsed-1)/7)+1));
+  const weeks=Math.max(1,Math.min(18,Math.floor((elapsed-1)/7)+1));
   const curWeek=weekNumber();
   let totalComplete=0, data=[];
   for(let w=0;w<weeks;w++){
