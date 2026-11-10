@@ -82,10 +82,16 @@
   .ex-toggle{flex:0 0 auto;color:var(--muted);font-size:13px;padding:2px 4px;transition:transform .2s;margin-top:2px}
   .ex.open .ex-toggle{transform:rotate(180deg)}
   .ex-body{max-height:0;overflow:hidden;transition:max-height .3s ease;padding:0 14px}
-  .ex.open .ex-body{max-height:340px;padding-bottom:14px}
+  .ex.open .ex-body{max-height:640px;padding-bottom:14px}
   .ex-body p{margin:0 0 8px;font-size:13.5px;color:var(--ink-soft)}
   .ex-body .cue{background:var(--sage);border-radius:10px;padding:9px 11px;font-size:13px}
   .ex-body .cue b{color:var(--petrol)}
+
+  /* ilustração do movimento (esquema animado ou GIF/vídeo próprio) */
+  .illu{margin:2px 0 10px;border-radius:14px;overflow:hidden;background:#F4F7F2;border:1px solid var(--line)}
+  .illu svg,.illu img,.illu video{display:block;width:100%;height:auto}
+  .illu figcaption{padding:9px 12px 10px;font-size:12.5px;line-height:1.45;color:var(--ink-soft);background:#fff;border-top:1px solid var(--line)}
+  .illu .illu-note{color:var(--muted);font-size:11px;white-space:nowrap}
 
   .allbtn{width:100%;border:none;border-radius:14px;padding:14px;font-family:'Inter';font-weight:600;
     font-size:15px;cursor:pointer;transition:.2s;margin-top:4px}
@@ -414,6 +420,408 @@ const CLUSTER_GROUPS = [
   {tag:'fr · vr',words:'fruta, frio, frente, sofrer · livro, palavra, lavrar, pobre'},
 ];
 
+/* ILLU:BEGIN — esquemas ilustrativos animados (SVG/SMIL): um por exercício */
+const IL=(function(){
+  const C={card:'#F4F7F2',head:'#E3EAE0',cav:'#FCEBE7',tis:'#DE8F88',tisD:'#B8625B',ton:'#E27D74',tonE:'#C75F57',
+    tth:'#FFFFFF',tthE:'#C9D4C7',ink:'#1E4540',pet:'#2C6A60',apr:'#E8804E',aprS:'#F3B98C',air:'#3E8E78',
+    mut:'#5E6E68',skin:'#F6DDD3',skinE:'#E2B8AB',line:'#D8E0D6'};
+
+  /* poses da língua no corte lateral (rosto virado para a direita: lábios à direita) */
+  const P={
+    rest:{tx:226,ty:140,ym:122,yf:130,yb:150},
+    relax:{tx:224,ty:146,ym:128,yf:136,yb:152},
+    touch:{tx:222,ty:97,ym:108,yf:99,yb:128},
+    v2:{tx:222,ty:107,ym:114,yf:106,yb:130},
+    mid:{tx:184,ty:82,ym:100,yf:86,yb:124},
+    back:{tx:150,ty:80,ym:94,yf:82,yb:116},
+    flat:{tx:224,ty:93,ym:76,yf:80,yb:112},
+    low:{tx:224,ty:152,ym:140,yf:148,yb:160},
+    velar:{tx:214,ty:142,ym:98,yf:128,yb:94}
+  };
+  const CAV='M268 94 L240 94 L232 92 C226 84 218 84 212 90 C190 78 160 62 128 66 C108 68 96 82 92 104 L84 112 L84 190 L200 190 Q232 184 240 152 L268 152 Z';
+  const PAL='M234 93 C227 83 218 83 211 90 C190 78 160 62 128 66 C108 68 96 82 92 104';
+  const AIR='M104 100 C140 84 186 80 212 88 C228 94 244 110 272 117';
+
+  let uid=0;
+  const r1=x=>Math.round(x*10)/10;
+  const n3=x=>Math.round(x*1000)/1000;
+  const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
+  /* caminho da língua: SEMPRE a mesma estrutura de comandos, para o SMIL poder interpolar entre poses */
+  function tdp(p){
+    const c1=126+(p.tx-126)*0.38, c2=126+(p.tx-126)*0.78, ex=Math.max(172,p.tx-34);
+    return 'M90 190 C86 '+r1((190+p.yb)/2+6)+' 96 '+p.yb+' 126 '+p.ym+
+      ' C'+r1(c1)+' '+(p.ym-8)+' '+r1(c2)+' '+p.yf+' '+p.tx+' '+p.ty+
+      ' C'+(p.tx+7)+' '+(p.ty+6)+' '+(p.tx+7)+' '+(p.ty+16)+' '+(p.tx-5)+' '+(p.ty+22)+
+      ' C'+(p.tx-14)+' '+(p.ty+34)+' '+r1(ex+14)+' 178 '+r1(ex)+' 190 Z';
+  }
+  function animD(fr,dur){
+    return '<animate attributeName="d" dur="'+dur+'s" repeatCount="indefinite" calcMode="linear" keyTimes="'+
+      fr.map(f=>n3(f[1])).join(';')+'" values="'+fr.map(f=>tdp(P[f[0]])).join(';')+'"/>';
+  }
+  /* repete uma unidade n vezes dentro de [0,1] (a unidade começa e termina na mesma pose) */
+  function cycle(unit,n){
+    const out=[];
+    for(let i=0;i<n;i++) unit.forEach((fr,j)=>{ if(i>0&&j===0) return; out.push([fr[0],n3((i+fr[1])/n)]); });
+    return out;
+  }
+  /* vibração: alterna ponta encostada / ponta um pouco abaixo */
+  function vib(a,b,k){ const o=[]; for(let i=0;i<k;i++) o.push([i%2?'v2':'touch',n3(a+(b-a)*i/(k-1))]); return o; }
+  /* "fatia" de opacidade para o item i de n (liga só no seu intervalo) */
+  function slot(i,n){
+    const a=i/n,b=(i+1)/n,kt=[0],vv=[i===0?1:0];
+    if(i>0){kt.push(a);vv.push(1);}
+    if(i<n-1){kt.push(b);vv.push(0);}
+    if(kt[kt.length-1]<1){kt.push(1);vv.push(vv[vv.length-1]);}
+    return {k:kt.map(n3).join(';'),v:vv.join(';')};
+  }
+  function disc(vals){
+    const n=vals.length,kt=[];
+    for(let i=0;i<n;i++) kt.push(n3(i/n));
+    kt.push(1);
+    return {v:vals.concat([vals[n-1]]).join(';'),k:kt.join(';')};
+  }
+  const fade=(dur,i,n)=>{const s=slot(i,n);return '<animate attributeName="opacity" calcMode="discrete" dur="'+dur+'s" repeatCount="indefinite" keyTimes="'+s.k+'" values="'+s.v+'"/>';};
+
+  /* ---------- cena 1: corte lateral da boca ---------- */
+  function mouth(c,st){
+    const id='k'+(++uid), fr=c.frames, A=st==null;
+    const fi=A?0:Math.min(st,fr.length-1);
+    let s='';
+    s+='<rect width="320" height="210" rx="16" fill="'+C.card+'"/>';
+    s+='<rect x="54" y="24" width="226" height="172" rx="34" fill="'+C.head+'"/>';
+    s+='<defs><clipPath id="'+id+'"><path d="'+CAV+'"/></clipPath></defs>';
+    s+='<path d="'+CAV+'" fill="'+C.cav+'"/>';
+    s+='<path d="'+PAL+'" fill="none" stroke="'+C.tis+'" stroke-width="5" stroke-linecap="round"/>';
+    s+='<g clip-path="url(#'+id+')"><path d="'+tdp(P[fr[fi][0]])+'" fill="'+C.ton+'" stroke="'+C.tonE+'" stroke-width="1.6" stroke-linejoin="round">'+(A?animD(fr,c.dur):'')+'</path></g>';
+    /* dentes e lábios de cima */
+    s+='<rect x="236" y="84" width="11" height="26" rx="4" fill="'+C.tth+'" stroke="'+C.tthE+'" stroke-width="1.2"/>';
+    s+='<path d="M244 78 C262 74 276 82 274 96 C273 106 262 110 250 108 Z" fill="'+C.tis+'"/>';
+    /* mandíbula + lábio de baixo (gira no exercício da mandíbula) */
+    let jaw='';
+    jaw+='<rect x="232" y="148" width="48" height="48" rx="10" fill="'+C.head+'"/>';
+    jaw+='<rect x="236" y="127" width="11" height="26" rx="4" fill="'+C.tth+'" stroke="'+C.tthE+'" stroke-width="1.2"/>';
+    jaw+='<path d="M244 158 C262 160 276 152 274 138 C272 128 262 126 250 128 Z" fill="'+C.tis+'"/>';
+    if(c.jaw){
+      if(A) s+='<g><animateTransform attributeName="transform" type="rotate" dur="'+c.dur+'s" repeatCount="indefinite" keyTimes="0;.3;.55;.85;1" values="0 100 104;7 100 104;7 100 104;0 100 104;0 100 104"/>'+jaw+'</g>';
+      else s+='<g transform="rotate('+(st>=1?7:0)+' 100 104)">'+jaw+'</g>';
+    } else s+=jaw;
+
+    /* ponto alveolar */
+    if(c.ring){
+      s+='<circle cx="220" cy="91" r="6.5" fill="rgba(232,128,78,.18)" stroke="'+C.apr+'" stroke-width="2">'+
+        (A?'<animate attributeName="r" values="5;9;5" dur="1.3s" repeatCount="indefinite"/>':'')+'</circle>';
+    }
+    if(c.label){
+      s+='<text x="204" y="46" text-anchor="middle" font-family="Inter,sans-serif" font-size="10.5" font-weight="600" fill="'+C.pet+'">rebordo alveolar</text>';
+      s+='<path d="M212 52 L218 82" stroke="'+C.pet+'" stroke-width="1.2" fill="none"/>';
+    }
+    /* seta de pressão */
+    if(c.push){
+      s+='<g fill="none" stroke="'+C.apr+'" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">'+
+        '<path d="M224 140 L224 118"/><path d="M216 126 L224 117 L232 126"/>'+
+        (A?'<animate attributeName="opacity" values="1;.35;1" dur="1.1s" repeatCount="indefinite"/>':'')+'</g>';
+    }
+    /* fluxo de ar */
+    if(c.air){
+      s+='<path d="'+AIR+'" fill="none" stroke="'+C.air+'" stroke-width="3" stroke-linecap="round" stroke-dasharray="7 7" opacity=".9">'+
+        (A?'<animate attributeName="stroke-dashoffset" from="0" to="-28" dur="0.9s" repeatCount="indefinite"/>':'')+'</path>';
+      s+='<polygon points="279,118 267,111 268,125" fill="'+C.air+'"/>';
+      if(!c.tag) s+='<text x="150" y="60" text-anchor="middle" font-family="Inter,sans-serif" font-size="10.5" font-weight="600" fill="'+C.air+'">ar contínuo</text>';
+    }
+    /* canudo */
+    if(c.straw){
+      s+='<rect x="250" y="113" width="48" height="7" rx="3.5" fill="#BFE3D4" stroke="'+C.air+'" stroke-width="1.4"/>';
+      s+='<path d="M303 116.5 L318 116.5" stroke="'+C.air+'" stroke-width="3" stroke-linecap="round" stroke-dasharray="5 5">'+
+        (A?'<animate attributeName="stroke-dashoffset" from="0" to="-20" dur="0.6s" repeatCount="indefinite"/>':'')+'</path>';
+    }
+    /* voz (vibração das pregas vocais) */
+    if(c.voice){
+      s+='<g fill="none" stroke="'+C.apr+'" stroke-width="2.4" stroke-linecap="round">';
+      ['M72 140 Q67 150 72 160','M65 134 Q58 150 65 166'].forEach((d,i)=>{
+        s+='<path d="'+d+'" opacity="'+(A?0:1)+'">'+(A?'<animate attributeName="opacity" values="0;1;0" dur="0.9s" begin="'+(i*0.3)+'s" repeatCount="indefinite"/>':'')+'</path>';
+      });
+      s+='</g><text x="68" y="182" text-anchor="middle" font-family="Inter,sans-serif" font-size="9.5" font-weight="600" fill="'+C.apr+'">voz</text>';
+    }
+    /* “tic!” do estalo */
+    if(c.burst){
+      const b=c.burst, kt=[0,n3(b-0.001),b,n3(Math.min(b+0.16,0.99)),1];
+      s+='<text x="168" y="50" text-anchor="middle" font-family="Fraunces,serif" font-size="26" font-weight="700" fill="'+C.apr+'" opacity="'+(A?0:1)+'">tic!'+
+        (A?'<animate attributeName="opacity" calcMode="discrete" dur="'+c.dur+'s" repeatCount="indefinite" keyTimes="'+kt.join(';')+'" values="0;0;1;0;0"/>':'')+'</text>';
+    }
+    /* temporizador */
+    if(c.timer){
+      const L=81.7, k0=c.t0, k1=n3(c.t0+c.timer/c.dur);
+      s+='<g transform="rotate(-90 290 34)"><circle cx="290" cy="34" r="13" fill="#fff" stroke="'+C.line+'" stroke-width="4"/>'+
+        '<circle cx="290" cy="34" r="13" fill="none" stroke="'+C.apr+'" stroke-width="4" stroke-linecap="round" stroke-dasharray="'+L+'" stroke-dashoffset="'+(A?L:L/2)+'">'+
+        (A?'<animate attributeName="stroke-dashoffset" dur="'+c.dur+'s" repeatCount="indefinite" keyTimes="0;'+k0+';'+k1+';1" values="'+L+';'+L+';0;0"/>':'')+'</circle></g>';
+      s+='<text x="290" y="38" text-anchor="middle" font-family="Spline Sans Mono,monospace" font-size="10" font-weight="700" fill="'+C.ink+'">'+c.timer+'s</text>';
+    }
+    /* sílabas / palavras em sequência */
+    if(c.labels){
+      c.labels.forEach((t,i)=>{
+        if(!A&&i>0) return;
+        s+='<text x="160" y="50" text-anchor="middle" font-family="Fraunces,serif" font-size="'+(c.big||24)+'" font-weight="700" fill="'+C.apr+'" opacity="'+(A?0:1)+'">'+esc(t)+(A?fade(c.dur,i,c.labels.length):'')+'</text>';
+      });
+    }
+    if(c.tag){
+      s+='<text x="160" y="50" text-anchor="middle" font-family="Fraunces,serif" font-size="16" font-weight="600" fill="'+C.pet+'">'+esc(c.tag)+'</text>';
+    }
+    /* pa · ta · ka */
+    if(c.ka){
+      const pts=[[266,66,262,119,'pa'],[222,66,221,91,'ta'],[106,52,104,92,'ka']];
+      pts.forEach((p,i)=>{
+        if(!A&&i!==st&&!(st==null)){}
+        const on=A?0:(i===Math.min(2,Math.floor((st||0)/2))?1:0);
+        s+='<text x="'+p[0]+'" y="'+p[1]+'" text-anchor="middle" font-family="Fraunces,serif" font-size="17" font-weight="700" fill="'+C.pet+'">'+p[4]+'</text>';
+        s+='<circle cx="'+p[2]+'" cy="'+p[3]+'" r="8" fill="rgba(232,128,78,.25)" stroke="'+C.apr+'" stroke-width="2" opacity="'+(A?0:on)+'">'+(A?fade(c.dur,i,3):'')+'</circle>';
+      });
+    }
+    return s;
+  }
+
+  /* ---------- cena 2: bochecha (vista frontal) ---------- */
+  function cheek(c,st){
+    const A=st==null, D=c.dur;
+    const kt='0;.12;.42;.5;.62;.92;1';
+    const an=(attr,v)=>A?'<animate attributeName="'+attr+'" dur="'+D+'s" repeatCount="indefinite" keyTimes="'+kt+'" values="'+v+'"/>':'';
+    const at=(v)=>A?'<animateTransform attributeName="transform" type="translate" dur="'+D+'s" repeatCount="indefinite" keyTimes="'+kt+'" values="'+v+'"/>':'';
+    let s='<rect width="320" height="210" rx="16" fill="'+C.card+'"/>';
+    s+='<ellipse cx="160" cy="108" rx="66" ry="86" fill="'+C.skin+'" stroke="'+C.skinE+'" stroke-width="2"/>';
+    s+='<circle cx="136" cy="84" r="4" fill="'+C.ink+'"/><circle cx="184" cy="84" r="4" fill="'+C.ink+'"/>';
+    s+='<path d="M160 94 Q154 112 162 116" fill="none" stroke="'+C.skinE+'" stroke-width="2.4" stroke-linecap="round"/>';
+    s+='<path d="M140 142 Q160 150 180 142" fill="none" stroke="'+C.tis+'" stroke-width="4.5" stroke-linecap="round"/>';
+    const rxR=st===1?18:8, ryR=st===1?16:8, rxL=st===3?18:8, ryL=st===3?16:8;
+    s+='<ellipse cx="204" cy="130" rx="'+rxR+'" ry="'+ryR+'" fill="rgba(226,125,116,.42)" stroke="'+C.tonE+'" stroke-width="1.6">'+an('rx','8;18;18;8;8;8;8')+an('ry','8;16;16;8;8;8;8')+'</ellipse>';
+    s+='<ellipse cx="116" cy="130" rx="'+rxL+'" ry="'+ryL+'" fill="rgba(226,125,116,.42)" stroke="'+C.tonE+'" stroke-width="1.6">'+an('rx','8;8;8;8;18;18;8')+an('ry','8;8;8;8;16;16;8')+'</ellipse>';
+    const fR=st===1?-16:0, fL=st===3?16:0;
+    s+='<g transform="translate('+fR+' 0)">'+at('0 0;-16 0;-16 0;0 0;0 0;0 0;0 0')+'<rect x="240" y="120" width="46" height="20" rx="10" fill="#F0C9B8" stroke="#D9A896" stroke-width="1.6"/></g>';
+    s+='<g transform="translate('+fL+' 0)">'+at('0 0;0 0;0 0;0 0;16 0;16 0;0 0')+'<rect x="34" y="120" width="46" height="20" rx="10" fill="#F0C9B8" stroke="#D9A896" stroke-width="1.6"/></g>';
+    s+='<text x="160" y="200" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" font-weight="600" fill="'+C.pet+'">língua empurra por dentro · dedo resiste por fora</text>';
+    return s;
+  }
+
+  /* ---------- cena 3: lábios vibrando (vista frontal) ---------- */
+  function lips(c,st){
+    const A=st==null;
+    const up='M92 112 C110 84 138 88 160 96 C182 88 210 84 228 112 C204 108 182 110 160 110 C138 110 116 108 92 112 Z';
+    const lo='M92 112 C112 112 138 114 160 114 C182 114 208 112 228 112 C214 142 184 150 160 150 C136 150 106 142 92 112 Z';
+    const wob=(v)=>A?'<animateTransform attributeName="transform" type="translate" dur="0.12s" repeatCount="indefinite" values="'+v+'"/>':'';
+    let s='<rect width="320" height="210" rx="16" fill="'+C.card+'"/>';
+    s+='<g>'+wob('0 0;0 -2.5;0 0')+'<path d="'+up+'" fill="'+C.tis+'"/></g>';
+    s+='<g>'+wob('0 0;0 2.5;0 0')+'<path d="'+lo+'" fill="#E4A19A"/></g>';
+    s+='<path d="M92 112 C130 116 190 116 228 112" fill="none" stroke="'+C.tisD+'" stroke-width="2.2" stroke-linecap="round"/>';
+    [0,0.3,0.6].forEach((b,i)=>{
+      s+='<circle cx="160" cy="112" r="'+(A?4:10+i*8)+'" fill="none" stroke="'+C.air+'" stroke-width="2.2" opacity="'+(A?0:.5-i*.15)+'">'+
+        (A?'<animate attributeName="r" values="4;34" dur="0.9s" begin="'+b+'s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.7;0" dur="0.9s" begin="'+b+'s" repeatCount="indefinite"/>':'')+'</circle>';
+    });
+    s+='<text x="160" y="52" text-anchor="middle" font-family="Fraunces,serif" font-size="30" font-weight="700" fill="'+C.apr+'">brrr</text>';
+    s+='<text x="160" y="190" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" font-weight="600" fill="'+C.pet+'">lábios soltos · ar contínuo</text>';
+    return s;
+  }
+
+  /* barras de “onda sonora” */
+  function bar(x,cy,hs,dur,beg,col,A){
+    const ys=hs.map(h=>r1(cy-h/2));
+    return '<rect x="'+x+'" y="'+ys[0]+'" width="8" height="'+hs[0]+'" rx="4" fill="'+col+'">'+
+      (A?'<animate attributeName="height" values="'+hs.join(';')+'" dur="'+dur+'s" begin="'+beg+'s" repeatCount="indefinite"/>'+
+         '<animate attributeName="y" values="'+ys.join(';')+'" dur="'+dur+'s" begin="'+beg+'s" repeatCount="indefinite"/>':'')+'</rect>';
+  }
+  const BASE=[10,22,34,18,30,12,26,36,16,24,12,28,18,32];
+  const wave=(b)=>[b,Math.min(46,Math.round(b*1.7)),Math.round(b*0.7),Math.min(44,Math.round(b*1.35)),b];
+
+  /* ---------- Fase 5: frases ---------- */
+  function speech(c,st){
+    const A=st==null;
+    let s='<rect width="320" height="210" rx="16" fill="'+C.card+'"/>';
+    s+='<rect x="24" y="24" width="176" height="74" rx="18" fill="#fff" stroke="'+C.line+'" stroke-width="2"/><polygon points="58,98 50,118 80,98" fill="#fff" stroke="'+C.line+'" stroke-width="2"/>';
+    s+='<rect x="50" y="97" width="30" height="4" fill="#fff"/>';
+    for(let i=0;i<12;i++) s+=bar(42+i*13,61,wave(BASE[i]),1.3,i*0.07,C.pet,A);
+    s+='<rect x="120" y="112" width="176" height="78" rx="18" fill="#FBE3D2" stroke="'+C.aprS+'" stroke-width="2"/>';
+    [[140,128,128],[140,146,96],[140,164,112]].forEach(l=>{ s+='<rect x="'+l[0]+'" y="'+l[1]+'" width="'+l[2]+'" height="7" rx="3.5" fill="#D8B9A6"/>'; });
+    [[188,128,22],[160,146,16],[210,146,14],[200,164,20]].forEach(l=>{
+      s+='<rect x="'+l[0]+'" y="'+l[1]+'" width="'+l[2]+'" height="7" rx="3.5" fill="'+C.apr+'">'+(A?'<animate attributeName="opacity" values=".45;1;.45" dur="1.4s" repeatCount="indefinite"/>':'')+'</rect>';
+    });
+    s+='<text x="250" y="205" text-anchor="end" font-family="Inter,sans-serif" font-size="10.5" font-weight="600" fill="'+C.mut+'">frases densas em /r/</text>';
+    return s;
+  }
+  /* ---------- Fase 5: trava-língua ---------- */
+  function twister(c,st){
+    const A=st==null;
+    let s='<rect width="320" height="210" rx="16" fill="'+C.card+'"/>';
+    [['devagar',1.9,C.aprS],['médio',1.0,C.apr],['rápido',0.5,C.tonE]].forEach((r,k)=>{
+      const cy=46+k*52;
+      s+='<text x="22" y="'+(cy+4)+'" font-family="Inter,sans-serif" font-size="12" font-weight="600" fill="'+C.pet+'">'+r[0]+'</text>';
+      for(let i=0;i<14;i++) s+=bar(96+i*15,cy,wave(BASE[i]),r[1],i*r[1]/14,r[2],A);
+    });
+    s+='<path d="M24 196 L292 196" stroke="'+C.line+'" stroke-width="2"/><polygon points="296,196 286,191 286,201" fill="'+C.mut+'"/>';
+    s+='<text x="160" y="190" text-anchor="middle" font-family="Inter,sans-serif" font-size="10.5" font-weight="600" fill="'+C.mut+'">comece devagar · acelere sem perder a vibração</text>';
+    return s;
+  }
+  /* ---------- Fase 5: leitura ---------- */
+  function reading(c,st){
+    const A=st==null;
+    let s='<rect width="320" height="210" rx="16" fill="'+C.card+'"/>';
+    s+='<rect x="32" y="26" width="120" height="156" rx="10" fill="#fff" stroke="'+C.line+'" stroke-width="2"/>';
+    s+='<rect x="168" y="26" width="120" height="156" rx="10" fill="#fff" stroke="'+C.line+'" stroke-width="2"/>';
+    const W=[96,88,100,70,92,84,60];
+    const ys=[];
+    for(let i=0;i<7;i++){
+      const y=46+i*19; ys.push(y-8);
+      s+='<rect x="44" y="'+y+'" width="'+W[i]+'" height="6" rx="3" fill="#D4DDD2"/>';
+      s+='<rect x="180" y="'+y+'" width="'+W[(i+3)%7]+'" height="6" rx="3" fill="#D4DDD2"/>';
+    }
+    [[70,46,16],[104,65,14],[56,84,18],[88,103,14],[112,122,16],[64,141,18],[90,160,14]].forEach(o=>{ s+='<rect x="'+o[0]+'" y="'+o[1]+'" width="'+o[2]+'" height="6" rx="3" fill="'+C.apr+'"/>'; });
+    const d=disc(ys);
+    s+='<rect x="38" y="'+(A?ys[0]:ys[3])+'" width="108" height="20" rx="7" fill="rgba(232,128,78,.2)" stroke="'+C.apr+'" stroke-width="1.4">'+
+      (A?'<animate attributeName="y" calcMode="discrete" dur="'+c.dur+'s" repeatCount="indefinite" keyTimes="'+d.k+'" values="'+d.v+'"/>':'')+'</rect>';
+    s+='<text x="160" y="201" text-anchor="middle" font-family="Inter,sans-serif" font-size="10.5" font-weight="600" fill="'+C.pet+'">marque as palavras com /r/ e monitore cada uma</text>';
+    return s;
+  }
+  /* ---------- Fase 5: fala monitorada ---------- */
+  function monitor(c,st){
+    const A=st==null;
+    let s='<rect width="320" height="210" rx="16" fill="'+C.card+'"/>';
+    s+='<path d="M36 186 C38 148 62 130 84 130 C106 130 130 148 132 186 Z" fill="#CFE3DA"/>';
+    s+='<circle cx="84" cy="88" r="27" fill="'+C.skin+'" stroke="'+C.skinE+'" stroke-width="2"/>';
+    s+='<circle cx="74" cy="82" r="2.6" fill="'+C.ink+'"/><circle cx="94" cy="82" r="2.6" fill="'+C.ink+'"/>';
+    s+='<ellipse cx="84" cy="100" rx="7" ry="3.5" fill="'+C.tisD+'">'+(A?'<animate attributeName="ry" values="2;5;2" dur="0.5s" repeatCount="indefinite"/>':'')+'</ellipse>';
+    ['M120 92 Q130 100 120 110','M128 84 Q142 100 128 118','M136 76 Q154 100 136 126'].forEach((d,i)=>{
+      s+='<path d="'+d+'" fill="none" stroke="'+C.air+'" stroke-width="2.6" stroke-linecap="round" opacity="'+(A?0:1)+'">'+(A?'<animate attributeName="opacity" values="0;1;0" dur="1.2s" begin="'+(i*0.25)+'s" repeatCount="indefinite"/>':'')+'</path>';
+    });
+    s+='<circle cx="118" cy="62" r="13" fill="'+C.apr+'">'+(A?'<animate attributeName="r" values="12;15;12" dur="1.1s" repeatCount="indefinite"/>':'')+'</circle>';
+    s+='<text x="118" y="68" text-anchor="middle" font-family="Fraunces,serif" font-size="17" font-weight="700" fill="#fff">r</text>';
+    s+='<rect x="212" y="40" width="68" height="118" rx="13" fill="#fff" stroke="'+C.ink+'" stroke-width="2.4"/>';
+    s+='<rect x="221" y="54" width="50" height="78" rx="6" fill="#EEF3EC"/>';
+    for(let i=0;i<5;i++) s+=bar(225+i*9.4,93,wave(BASE[i+2]).map(h=>Math.round(h*0.9)),1.2,i*0.1,C.pet,A);
+    s+='<circle cx="246" cy="146" r="4.5" fill="'+C.line+'"/>';
+    s+='<text x="160" y="201" text-anchor="middle" font-family="Inter,sans-serif" font-size="10.5" font-weight="600" fill="'+C.pet+'">vigie cada /r/ que aparecer na fala</text>';
+    return s;
+  }
+
+  /* ---------- catálogo: um esquema por exercício ---------- */
+  const U_TAP=[['rest',0],['rest',.1],['touch',.3],['touch',.38],['rest',.62],['rest',1]];
+  const U_TRILL=[['rest',0],['rest',.08],['touch',.22],['touch',.3],['v2',.4],['touch',.5],['v2',.6],['touch',.7],['rest',.88],['rest',1]];
+  const SC={
+    /* aquecimento */
+    w1:{k:'mouth',dur:2.6,frames:[['rest',0],['rest',.12],['flat',.34],['flat',.62],['low',.68],['rest',.82],['rest',1]],burst:.68,
+        cap:'A língua cola inteira no palato (sucção) e desce de uma vez, produzindo o estalo.'},
+    w2:{k:'mouth',dur:5.2,frames:[['rest',0],['touch',.14],['mid',.38],['back',.6],['mid',.8],['touch',.9],['rest',1]],ring:1,
+        cap:'A ponta percorre o palato, do rebordo atrás dos dentes até o fundo (palato mole), e volta devagar.'},
+    w3:{k:'mouth',dur:3.2,frames:[['rest',0],['rest',.26],['touch',.4],['touch',.6],['velar',.72],['velar',.92],['rest',1]],ka:1,
+        cap:'Três pontos em sequência rápida: lábios (pa), ponta da língua (ta) e fundo da língua (ka).'},
+    w4:{k:'lips',dur:2,cap:'Lábios soltos vibram com o ar contínuo, o “brrr”. É o ensaio da vibração + fluxo de ar.'},
+    w5:{k:'mouth',dur:3.8,frames:[['relax',0],['relax',1]],jaw:1,
+        cap:'A mandíbula desce solta e volta, sem travar nem forçar. Um bocejo ajuda a soltar.'},
+    /* fase 1 */
+    p1a:{k:'mouth',dur:1.7,frames:U_TAP,ring:1,label:1,
+        cap:'A ponta toca o rebordo alveolar (atrás dos dentes de cima) e volta. Só a ponta se move; o resto da língua fica largo e relaxado.'},
+    p1b:{k:'mouth',dur:7,frames:[['rest',0],['rest',.08],['touch',.16],['touch',.874],['rest',.95],['rest',1]],ring:1,push:1,timer:5,t0:.16,
+        cap:'A ponta pressiona o rebordo (ou o abaixador/dedo) e segura por 5 s. Firme, sem tremer e sem travar a mandíbula.'},
+    p1c:{k:'cheek',dur:5,cap:'A língua empurra a bochecha por dentro enquanto o dedo resiste por fora. Alterne os lados.'},
+    p1d:{k:'mouth',dur:10,frames:[['rest',0],['touch',.12],['touch',.92],['rest',.98],['rest',1]],ring:1,timer:8,t0:.12,
+        cap:'A ponta fica no rebordo, sustentada com tônus, por 8 s. Se tremer, descanse.'},
+    p1e:{k:'mouth',dur:2.4,frames:[['rest',0],['touch',.12],['rest',.24],['touch',.36],['rest',.48],['touch',.6],['rest',.72],['rest',1]],ring:1,tag:'da · da · da',
+        cap:'“da-da-da” leve e rápido: a ponta bate no rebordo e solta, com a língua frouxa.'},
+    /* fase 2 */
+    p2a:{k:'mouth',dur:3.8,frames:[['rest',0],['touch',.08],['rest',.16],['touch',.23],['rest',.3],['touch',.35],['rest',.4]].concat(vib(.44,.88,16),[['rest',.96],['rest',1]]),ring:1,tag:'dadadada → rrrr',
+        cap:'“dadadá” cada vez mais rápido, com a língua bem relaxada: o ar assume e a ponta passa a vibrar sozinha.'},
+    p2b:{k:'mouth',dur:4.2,frames:[['rest',0],['touch',.12]].concat(vib(.16,.88,18),[['rest',.96],['rest',1]]),air:1,tag:'trrr · só ar, sem voz',
+        cap:'Trill surdo: só ar, sem voz. Ponta solta no rebordo e sopro firme e contínuo.'},
+    p2c:{k:'mouth',dur:7,unit:U_TRILL,n:5,labels:['tro','tra','tre','tri','tru'],
+        cap:'A oclusiva (t/d) pré-posiciona a ponta e dispara a vibração: tro–tra–tre–tri–tru (e o mesmo com dr).'},
+    p2d:{k:'mouth',dur:2.2,frames:[['relax',0],['relax',1]],straw:1,air:1,
+        cap:'Sopro fino e contínuo pelo canudo: treina o fluxo de ar central.'},
+    /* fase 3 */
+    p3a:{k:'mouth',dur:7,frames:[['rest',0],['touch',.1]].concat(vib(.12,.83,28),[['rest',.95],['rest',1]]),air:1,voice:1,timer:5,t0:.12,
+        cap:'Vibração sustentada, “rrrrr” estável por 3–5 s: ar contínuo e ponta solta.'},
+    p3b:{k:'mouth',dur:7,unit:U_TRILL,n:5,labels:['rra','rre','rri','rro','rru'],voice:1,
+        cap:'A vibração no início da sílaba: rra · rre · rri · rro · rru.'},
+    p3c:{k:'mouth',dur:7,unit:U_TRILL,n:5,labels:['arra','erre','irri','orro','urru'],voice:1,
+        cap:'A vibração entre vogais, mais difícil: arra · erre · irri · orro · urru.'},
+    p3d:{k:'mouth',dur:4.4,unit:U_TRILL,n:5,labels:['rra','rre','rri','rro','rru'],voice:1,
+        cap:'Sequência fluida, sem parar entre as sílabas: rra-rre-rri-rro-rru.'},
+    /* fase 4 */
+    p4a:{k:'mouth',dur:6,unit:U_TRILL,n:4,labels:['pr','br','tr','dr'],
+        cap:'Pré-posicione a ponta com a consoante e solte direto na vibração: pr, br, tr, dr…'},
+    p4b:{k:'mouth',dur:6.4,unit:U_TRILL,n:4,labels:['prato','Brasil','tigre','dragão'],big:22,
+        cap:'Palavras-alvo: o encontro no início é mais fácil; o intervocálico (aprender, agradecer) é o desafio.'},
+    /* fase 5 */
+    p5a:{k:'speech',dur:3,cap:'Frases densas em /r/, ditas com nitidez e em ritmo natural.'},
+    p5b:{k:'twister',dur:3,cap:'Trava-língua: comece devagar e acelere aos poucos, sem perder a vibração.'},
+    p5c:{k:'reading',dur:9,cap:'Leitura em voz alta marcando as palavras com /r/: monitore cada uma.'},
+    p5d:{k:'monitor',dur:3,cap:'Escolha uma situação real do dia e vigie os /r/ enquanto fala.'}
+  };
+  Object.keys(SC).forEach(id=>{ const c=SC[id]; if(c.unit){ c.frames=cycle(c.unit,c.n); } });
+
+  const KIND={mouth,cheek,lips,speech,twister,reading,monitor};
+  function render(id,o){
+    const c=SC[id]; if(!c) return '';
+    const st=(o&&o.frame!=null)?o.frame:null;
+    let kf=0.8;
+    if(c.k==='mouth'){
+      const f=c.frames, j=f.findIndex(x=>x[0]!==f[0][0]);
+      kf=j>0?Math.round(c.dur*f[j][1]*100)/100:0.5;
+      if(c.ka) kf=Math.round(c.dur*0.5*100)/100;
+      if(c.jaw) kf=Math.round(c.dur*0.4*100)/100;
+    } else kf=Math.round(c.dur*0.35*100)/100;
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 210" role="img" aria-label="'+esc(c.cap)+'" data-kf="'+kf+'">'+KIND[c.k](c,st)+'</svg>';
+  }
+  return {render:render,caption:id=>SC[id]?SC[id].cap:'',has:id=>!!SC[id],ids:()=>Object.keys(SC),frames:id=>SC[id]&&SC[id].frames};
+})();
+if(typeof module!=='undefined') module.exports=IL;
+/* ILLU:END */
+/* ILLU-HELPERS:BEGIN */
+/* ---------- MÍDIA PRÓPRIA (opcional): GIF/vídeo real no lugar do esquema ----------
+   Para usar uma demonstração gravada (por exemplo, pela sua fono), suba o arquivo no
+   repositório (sugestão: pasta media/) e registre aqui: id do exercício → caminho.
+   Aceita .gif, .png, .jpg, .webp, .mp4 e .webm. Se o arquivo não carregar, o app volta
+   sozinho para o esquema animado. Os ids estão na biblioteca (ex.: p1a, p2b, p3a). */
+const MEDIA = {
+  // p1a: 'media/p1a.gif',
+  // p2b: 'media/p2b.mp4',
+};
+function figureHTML(ex){
+  const m=MEDIA[ex.id];
+  let inner='', note='esquema ilustrativo';
+  if(m){
+    inner = /\.(mp4|webm)(\?|$)/i.test(m)
+      ? '<video src="'+m+'" autoplay loop muted playsinline preload="metadata" data-fb="'+ex.id+'"></video>'
+      : '<img src="'+m+'" alt="'+ex.name+'" loading="lazy" data-fb="'+ex.id+'">';
+    note='demonstração';
+  } else if(IL.has(ex.id)){
+    inner=IL.render(ex.id);
+  } else return '';
+  const cap=IL.caption(ex.id);
+  return '<figure class="illu">'+inner+'<figcaption>'+(cap?cap+' ':'')+'<span class="illu-note">· '+note+'</span></figcaption></figure>';
+}
+/* se uma mídia própria falhar, volta para o esquema */
+document.addEventListener('error',function(e){
+  const t=e.target; if(!t||!t.dataset||!t.dataset.fb) return;
+  const fig=t.closest&&t.closest('figure.illu'); if(!fig) return;
+  const svg=IL.render(t.dataset.fb); if(!svg) return;
+  t.outerHTML=svg;
+  const n=fig.querySelector('.illu-note'); if(n) n.textContent='· esquema ilustrativo';
+  initIllus();
+},true);
+/* anima só o que está visível; com "reduzir movimento" deixa o quadro-chave parado */
+let ILO=null;
+function initIllus(){
+  const svgs=document.querySelectorAll('.illu svg'); if(!svgs.length) return;
+  const reduce=window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(reduce){
+    svgs.forEach(s=>{ try{ s.pauseAnimations(); s.setCurrentTime(parseFloat(s.getAttribute('data-kf'))||0.5); }catch(e){} });
+    return;
+  }
+  if(!('IntersectionObserver' in window)) return;
+  if(ILO) ILO.disconnect();
+  ILO=new IntersectionObserver(es=>es.forEach(en=>{
+    try{ if(en.isIntersecting) en.target.unpauseAnimations(); else en.target.pauseAnimations(); }catch(e){}
+  }),{threshold:0.1});
+  svgs.forEach(s=>ILO.observe(s));
+}
+/* ILLU-HELPERS:END */
+
 /* ---------- TELEGRAM MINI APP + ARMAZENAMENTO ---------- */
 const TG = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
 const MINIAPP = !!(TG && TG.initData);          // true só quando aberto dentro do Telegram
@@ -557,11 +965,14 @@ function renderToday(){
   document.getElementById('phasechip').textContent='Fase '+ph.n+' · dia '+daysInPhase(ph);
   document.getElementById('heroPhase').textContent=ph.title;
 
-  const list=document.getElementById('todayList'); list.innerHTML='';
+  const list=document.getElementById('todayList');
+  const openIds=new Set(Array.from(list.querySelectorAll('.ex.open')).map(x=>x.dataset.id));   // mantém abertos os cartões ao marcar
+  list.innerHTML='';
   exs.forEach(ex=>{
     const isDone=done.includes(ex.id);
     const el=document.createElement('div');
-    el.className='ex'+(isDone?' done':'');
+    el.dataset.id=ex.id;
+    el.className='ex'+(isDone?' done':'')+(openIds.has(ex.id)?' open':'');
     el.innerHTML=`
       <div class="ex-head">
         <div class="check" data-check="${ex.id}"><svg width="15" height="15" viewBox="0 0 15 15" fill="none"><path d="M3 8l3 3 6-7" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
@@ -572,6 +983,7 @@ function renderToday(){
         <div class="ex-toggle" data-open>▾</div>
       </div>
       <div class="ex-body">
+        ${figureHTML(ex)}
         <p>${ex.desc}</p>
         <div class="cue"><b>Dica:</b> ${ex.cue}</div>
       </div>`;
@@ -581,6 +993,7 @@ function renderToday(){
   });
   updateProgress(exs,done);
   renderMastery(ph,mastery);
+  initIllus();
 }
 function renderMastery(ph,mastery){
   let host=document.getElementById('masteryHost');
@@ -717,9 +1130,10 @@ function renderLibrary(){
       ${g.ex.map(ex=>`
         <div class="ex open">
           <div class="ex-head"><div class="ex-main"><div class="ex-name">${ex.name}</div><div class="ex-dose">${ex.dose}</div></div></div>
-          <div class="ex-body"><p>${ex.desc.replace('GRUPO_PLACEHOLDER','Cicla pelos grupos: '+CLUSTER_GROUPS.map(x=>x.tag).join(' · '))}</p><div class="cue"><b>Dica:</b> ${ex.cue}</div></div>
+          <div class="ex-body">${figureHTML(ex)}<p>${ex.desc.replace('GRUPO_PLACEHOLDER','Cicla pelos grupos: '+CLUSTER_GROUPS.map(x=>x.tag).join(' · '))}</p><div class="cue"><b>Dica:</b> ${ex.cue}</div></div>
         </div>`).join('')}
     </div>`).join('');
+  initIllus();
 }
 
 /* ---------- LEMBRETE ---------- */
